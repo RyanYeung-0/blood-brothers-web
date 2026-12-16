@@ -1,7 +1,8 @@
 // Persistent RPG State, Familiar Growth/PE Evolution Math, Blood Brothers Rituals, Pacts, Dungeons & Raids
 
 import { TEMPLATE_BY_ID, FAMILIARS, WARLORDS, RARITY_META, RARITY_ORDER } from '../data/roster.js';
-import { REALMS, RAID_BOSSES, PVP_RANKS } from '../data/campaign.js';
+import { REALMS, RAID_BOSSES } from '../data/campaign.js';
+import { getLeagueForTrophies } from '../data/coliseum.js';
 import { FORMATIONS } from '../data/formations.js';
 
 const SAVE_KEY = 'blood_brothers_web_revival_v1';
@@ -190,6 +191,12 @@ export function createNewGame(warlordId) {
     raids,
     pvpRankIdx: 0,
     pvpWins: 0,
+    trophies: 80,
+    claimedLeagueChests: [],
+    raidEventPoints: 0,
+    claimedRaidMilestones: [],
+    freePactDraws: 2,
+    seenStories: [],
     battlesWon: 0,
     evolutionsDone: 0,
     ritualsDone: 0,
@@ -225,8 +232,61 @@ export function getBrigadeInstances(state) {
 }
 
 export function getTitleBonus(state) {
-  const rank = PVP_RANKS[Math.min(state.pvpRankIdx, PVP_RANKS.length - 1)];
-  return rank ? rank.titleBonus : 1.0;
+  return getLeagueForTrophies(state.trophies || 0).titleBonus;
+}
+
+export function claimRewardBundle(state, rewards = {}) {
+  const parts = [];
+  if (rewards.gold) {
+    state.gold = (state.gold || 0) + rewards.gold;
+    parts.push(`+${rewards.gold.toLocaleString()} Gold`);
+  }
+  if (rewards.bloodCoins) {
+    state.bloodCoins = (state.bloodCoins || 0) + rewards.bloodCoins;
+    parts.push(`+${rewards.bloodCoins} Blood Coins`);
+  }
+  if (rewards.pactMarks) {
+    state.pactMarks = (state.pactMarks || 0) + rewards.pactMarks;
+    parts.push(`+${rewards.pactMarks} Pact Marks`);
+  }
+  if (rewards.horns) {
+    state.horns = (state.horns || 0) + rewards.horns;
+    parts.push(`+${rewards.horns} Horns`);
+  }
+  if (rewards.goldenHorns) {
+    state.goldenHorns = (state.goldenHorns || 0) + rewards.goldenHorns;
+    parts.push(`+${rewards.goldenHorns} Gold Horns`);
+  }
+  if (rewards.shades) {
+    state.shades = (state.shades || 0) + rewards.shades;
+    parts.push(`+${rewards.shades} Shades`);
+  }
+  if (rewards.sanguineShades) {
+    state.sanguineShades = (state.sanguineShades || 0) + rewards.sanguineShades;
+    parts.push(`+${rewards.sanguineShades} Sanguine Shades`);
+  }
+  if (rewards.mandrakes) {
+    state.mandrakes = (state.mandrakes || 0) + rewards.mandrakes;
+    parts.push(`+${rewards.mandrakes} Mandrakes`);
+  }
+  if (rewards.crystals) {
+    const statKeys = ['hp', 'atk', 'def', 'wis', 'agi'];
+    if (!state.crystals) state.crystals = { hp: 0, atk: 0, def: 0, wis: 0, agi: 0 };
+    const base = Math.floor(rewards.crystals / 5);
+    const rem = rewards.crystals % 5;
+    statKeys.forEach((k, idx) => {
+      state.crystals[k] = (state.crystals[k] || 0) + base + (idx < rem ? 1 : 0);
+    });
+    parts.push(`+${rewards.crystals} Crystals`);
+  }
+  let familiar = null;
+  if (rewards.rewardFamiliar && TEMPLATE_BY_ID[rewards.rewardFamiliar]) {
+    familiar = createFamiliarInstance(rewards.rewardFamiliar, { level: 1, stars: 1, skillLevel: 1 });
+    state.roster.push(familiar);
+    parts.push(`Bound ${getDisplayName(familiar)}!`);
+  }
+  saveGame(state);
+  return { familiar, summary: parts.join(' · ') };
 }
 
 export function healAllFamiliars(state) {
@@ -408,7 +468,7 @@ export function trainFamiliarToNextOrMax(state, famUid, toMax = false) {
 }
 
 // === PACTS (Summoning Shrine) ===
-export function drawPact(state, tier, count = 1) {
+export function drawPact(state, tier, count = 1, useFree = false) {
   const pools = {
     silver: {
       currency: 'gold',
@@ -441,14 +501,22 @@ export function drawPact(state, tier, count = 1) {
     },
   };
 
-  const cfg = pools[tier];
-  if (!cfg) return { ok: false, error: 'Unknown Pact tier.' };
-  if (state[cfg.currency] < cfg.cost) {
-    const label = cfg.currency === 'gold' ? 'Gold' : cfg.currency === 'pactMarks' ? 'Pact Marks' : 'Blood Coins';
-    return { ok: false, error: `Need ${cfg.cost.toLocaleString()} ${label}.` };
+  let cfg = pools[tier];
+  if (useFree) {
+    if ((state.freePactDraws || 0) < count) {
+      return { ok: false, error: 'No Free Blood Pact draws remaining.' };
+    }
+    cfg = pools.blood;
+    state.freePactDraws -= count;
+  } else {
+    if (!cfg) return { ok: false, error: 'Unknown Pact tier.' };
+    if (state[cfg.currency] < cfg.cost) {
+      const label = cfg.currency === 'gold' ? 'Gold' : cfg.currency === 'pactMarks' ? 'Pact Marks' : 'Blood Coins';
+      return { ok: false, error: `Need ${cfg.cost.toLocaleString()} ${label}.` };
+    }
+    state[cfg.currency] -= cfg.cost;
   }
 
-  state[cfg.currency] -= cfg.cost;
   const drawn = [];
   for (let i = 0; i < count; i++) {
     let r = Math.random() * 100;
@@ -531,13 +599,17 @@ export function buildRaidBossUnit(raidDef, currentHp) {
   };
 }
 
-export function buildPvpRivalBrigade(rankDef) {
-  return rankDef.squad.map((tplId) => {
-    const tpl = TEMPLATE_BY_ID[tplId];
-    const inst = createFamiliarInstance(tplId, {
-      level: Math.min(getMaxLevelForInstance({ templateId: tplId, stars: Math.min(tpl.maxStars, rankDef.stars) }), rankDef.level),
-      stars: Math.min(tpl.maxStars, rankDef.stars),
-      skillLevel: Math.min(18, 3 + Math.round(rankDef.level / 7)),
+export function buildPvpRivalBrigade(rivalDef) {
+  const lv = rivalDef.level || 20;
+  const starsVal = rivalDef.stars || 1;
+  return (rivalDef.squad || []).map((tplId) => {
+    const tpl = TEMPLATE_BY_ID[tplId] || FAMILIARS[0];
+    const safeStars = tpl.isWarlord ? 1 : Math.min(tpl.maxStars || 1, starsVal);
+    const maxLv = getMaxLevelForInstance({ templateId: tpl.id, stars: safeStars });
+    const inst = createFamiliarInstance(tpl.id, {
+      level: Math.min(maxLv, lv),
+      stars: safeStars,
+      skillLevel: Math.min(18, 2 + Math.round(lv / 6)),
     });
     return toBattleUnit(inst);
   });

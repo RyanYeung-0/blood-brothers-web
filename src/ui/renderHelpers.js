@@ -10,6 +10,7 @@ import {
   getInstanceSkills,
   getMaxLevelForInstance,
 } from '../engine/state.js';
+import { icon } from './icons.js';
 
 export function renderRarityBadge(rarity) {
   const m = RARITY_META[rarity] || RARITY_META.common;
@@ -69,64 +70,118 @@ export function renderFamiliarTile(inst, { selected = false, inBrigade = false, 
 export function renderFamiliarInspectorModal(inst) {
   const tpl = TEMPLATE_BY_ID[inst.templateId];
   const rar = getEffectiveRarity(tpl, inst.stars);
+  const rarMeta = RARITY_META[rar] || RARITY_META.common;
   const stats = computeFamiliarStats(inst);
   const maxLv = getMaxLevelForInstance(inst);
   const skills = getInstanceSkills(inst)
     .map((id) => SKILLS[id])
     .filter(Boolean);
-  const stars = tpl.isWarlord ? 'WARLORD' : `${'★'.repeat(inst.stars)}${'☆'.repeat(Math.max(0, tpl.maxStars - inst.stars))}`;
+
+  const isHighTier = ['epic', 'legendary', 'mythic', 'warlord'].includes(rar);
+  const haloClass = rar === 'mythic' ? 'halo-mythic' : isHighTier ? 'halo-gold' : '';
+  const starsHtml = tpl.isWarlord
+    ? `<span class="parch-star-wl">WARLORD</span>`
+    : Array.from({ length: tpl.maxStars || 1 }, (_, i) =>
+        `<span class="parch-star ${i < inst.stars ? 'lit' : 'dim'}">★</span>`
+      ).join('');
+
+  const statRows = [
+    ['hp', 'HP', 'heart'],
+    ['atk', 'ATK', 'sword'],
+    ['def', 'DEF', 'shield'],
+    ['wis', 'WIS', 'sparkles'],
+    ['agi', 'AGI', 'bolt'],
+  ];
+
+  const seedTotal = Object.values(inst.seedBonus || {}).reduce((a, b) => a + b, 0);
+  const crysTotal = Object.values(inst.crystals || {}).reduce((a, b) => a + b, 0) * 10;
 
   return `
     <div class="modal-backdrop" id="inspector-modal">
-      <div class="modal-box">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px">
-          <div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-              ${renderRarityBadge(rar)}
-              <span class="text-gold" style="font-size:12px;font-weight:700">${stars}</span>
-              ${inst.isPE === true ? '<span class="text-emerald" style="font-size:11px;font-weight:700">PERFECT EVO</span>' : ''}
-            </div>
-            <h2 style="margin:0;font-family:var(--font-display);font-size:1.2rem;color:var(--gold-bright)">${getDisplayName(inst)}</h2>
-            <div class="text-muted" style="font-size:12px">${tpl.race} · ${tpl.archetype || tpl.role} · Lv.${inst.level}/${maxLv} · Skill Lv.${inst.skillLevel}/20</div>
-          </div>
-          <button class="btn-chip" id="btn-close-inspector">Close</button>
+      <div class="bb-scroll-modal">
+        <div class="bb-scroll-roller roller-top">
+          <span class="roller-cap cap-l"></span>
+          <span class="roller-bar"></span>
+          <span class="roller-cap cap-r"></span>
         </div>
 
-        <div style="display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-bottom:14px">
-          <div style="height:190px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 60%,#3c2023,#120d0f);border-radius:7px;border:1px solid var(--border-brass);padding:6px">
-            <img src="${tpl.img}" alt="${tpl.name}" style="max-height:178px;width:auto" />
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px">
-            <div class="stat-grid-5">
-              ${['hp', 'atk', 'def', 'wis', 'agi']
-                .map(
-                  (k) => `
-                  <div class="stat-cell">
-                    <span class="k">${k.toUpperCase()}</span>
-                    <span class="v">${stats[k].toLocaleString()}</span>
-                  </div>`
-                )
-                .join('')}
+        <div class="bb-parchment-body">
+          <div class="parch-inner-frame">
+            <div class="parch-top-meta">
+              <span class="parch-lv-stamp">LV.${inst.level}/${maxLv} · SK.${inst.skillLevel}/20</span>
+              <span class="parch-race-stamp">${tpl.race} · ${tpl.archetype || tpl.role}${inst.isPE === true ? ' · PE' : ''}</span>
             </div>
-            <div style="font-size:11.5px;color:var(--muted)">
-              Seed Bonus: +${Object.values(inst.seedBonus || {}).reduce((a, b) => a + b, 0).toLocaleString()} ·
-              Crystals: +${Object.values(inst.crystals || {}).reduce((a, b) => a + b, 0) * 10}
+
+            <div class="parch-hero-stage ${haloClass}">
+              <div class="parch-halo-glow"></div>
+              <img src="${tpl.img}" alt="${tpl.name}" class="parch-giant-art" />
+
+              <div class="parch-seal-cluster">
+                <div class="parch-rarity-coin rar-${rar}" title="${rarMeta.label}">
+                  <span>${rarMeta.short}</span>
+                </div>
+                <div class="parch-stars-row">${starsHtml}</div>
+              </div>
+
+              <div class="parch-stat-col">
+                ${statRows
+                  .map(
+                    ([k, lbl, icoName]) => `
+                    <div class="parch-stat-row stat-${k}">
+                      <span class="parch-stat-ico">${icon(icoName, 'svg-ico-sm')}</span>
+                      <span class="parch-stat-lbl">${lbl}</span>
+                      <span class="parch-stat-val">${stats[k].toLocaleString()}</span>
+                    </div>`
+                  )
+                  .join('')}
+              </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:6px">
+
+            <div class="parch-identity">
+              <h2 class="parch-unit-name">${getDisplayName(inst)}</h2>
+              ${
+                seedTotal > 0 || crysTotal > 0
+                  ? `<div class="parch-bonus-line">Seed +${seedTotal.toLocaleString()} · Crystals +${crysTotal.toLocaleString()}</div>`
+                  : ''
+              }
+            </div>
+
+            <div class="parch-skills-block">
               ${skills
                 .map(
                   (sk) => `
-                  <div style="background:#141012;border:1px solid #352b2e;border-radius:5px;padding:7px 9px">
-                    <div style="display:flex;justify-content:space-between;align-items:center">
-                      <strong style="font-size:12.5px;color:var(--gold-bright)">${sk.name}</strong>
-                      <span class="rarity-badge" style="background:#2b1f22;color:var(--ivory)">${sk.category} · ${getEffectiveProcRate(sk, inst.skillLevel)}%</span>
+                  <div class="parch-skill-entry">
+                    <div class="parch-skill-head">
+                      <span class="parch-skill-name">${sk.name}</span>
+                      <span class="parch-skill-proc">${sk.category.toUpperCase()} · ${getEffectiveProcRate(sk, inst.skillLevel)}%</span>
                     </div>
-                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">${sk.desc}</div>
+                    <div class="parch-skill-desc">${sk.desc}</div>
                   </div>`
                 )
                 .join('')}
             </div>
+
+            <div class="parch-action-row">
+              ${
+                tpl.isWarlord
+                  ? `<button class="gbtn gbtn-gold gbtn-sm" data-inspect-action="skills:${inst.uid}">SKILLS</button>`
+                  : `<button class="gbtn gbtn-gold gbtn-sm" data-inspect-action="evolution:${inst.uid}">EVOLVE</button>`
+              }
+              <button class="gbtn gbtn-iron gbtn-sm" data-inspect-action="blood_brothers:${inst.uid}">RITUAL</button>
+              <button class="gbtn gbtn-iron gbtn-sm" data-inspect-action="empower:${inst.uid}">EMPOWER</button>
+              <button class="gbtn gbtn-iron gbtn-sm" data-inspect-action="train:${inst.uid}">TRAIN</button>
+            </div>
+
+            <div class="parch-ok-wrap">
+              <button class="gbtn gbtn-crimson parch-ok-btn" id="btn-close-inspector">OK</button>
+            </div>
           </div>
+        </div>
+
+        <div class="bb-scroll-roller roller-bottom">
+          <span class="roller-cap cap-l"></span>
+          <span class="roller-bar"></span>
+          <span class="roller-cap cap-r"></span>
         </div>
       </div>
     </div>

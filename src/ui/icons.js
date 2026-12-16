@@ -17,6 +17,13 @@ export const ICONS = {
   crown: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18zm1 2h16v2H4v-2z"/></svg>`,
   sparkles: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 14.4 9.6 22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h10v2h3a1 1 0 0 1 1 1v2a5 5 0 0 1-4.3 4.95A6.01 6.01 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1a6.01 6.01 0 0 1-3.7-2.95A5 5 0 0 1 3 9V7a1 1 0 0 1 1-1h3V4zm-2 4v1a3 3 0 0 0 2.1 2.86A6.1 6.1 0 0 1 7 10.5V8H5zm14 0h-2v2.5c0 .47-.04.93-.1 1.36A3 3 0 0 0 19 9V8z"/></svg>`,
+  heart: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+  sword: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3l-8.5 11.5 2.2 2.2-1.4 1.4-2.8-2.8-3.6 3.6 1.4 1.4-1.4 1.4-4.2-4.2 1.4-1.4 1.4 1.4 3.6-3.6-2.8-2.8 1.4-1.4 2.2 2.2L21 3z"/></svg>`,
+  arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  scroll: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>`,
+  shuffle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>`,
 };
 
 export function icon(name, cls = 'svg-ico') {

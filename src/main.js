@@ -2,11 +2,19 @@ import './styles/main.css';
 import { WARLORDS, FAMILIARS, ALL_TEMPLATES, TEMPLATE_BY_ID, RARITY_META, RARITY_ORDER } from './data/roster.js';
 import { FORMATIONS, FORMATIONS_BY_ID, ROW_INFO } from './data/formations.js';
 import { SKILLS, WARLORD_SKILLS_BY_CATEGORY } from './data/skills.js';
-import { REALMS, RAID_BOSSES, PVP_RANKS, NPCS } from './data/campaign.js';
+import { REALMS, RAID_BOSSES, NPCS } from './data/campaign.js';
+import {
+  COLISEUM_LEAGUES,
+  COLISEUM_RIVALS,
+  RAID_EVENT_MILESTONES,
+  WARLORD_LORE,
+  getLeagueForTrophies,
+} from './data/coliseum.js';
 import {
   buildDungeonEncounter,
   buildPvpRivalBrigade,
   buildRaidBossUnit,
+  claimRewardBundle,
   clearSave,
   computeFamiliarStats,
   computePower,
@@ -38,25 +46,50 @@ import { icon } from './ui/icons.js';
 import { renderFamiliarInspectorModal, renderFamiliarTile, renderFormationDiagram, renderRarityBadge } from './ui/renderHelpers.js';
 import { renderRitualsView } from './ui/ritualView.js';
 import { renderPvpView } from './ui/pvpSimView.js';
+import { playPactCeremony } from './ui/pactCeremony.js';
 
 const rootEl = document.getElementById('app');
 
 let state = loadGame();
-if (state && state.zoneNodeId === undefined) {
-  state.zoneNodeId = 0;
-  state.clearedNodeIds = [0];
-  state.woodChests = 0;
-  state.goldChests = 0;
-  state.morale = 3;
-  state.maxMorale = 3;
+if (state) {
+  if (state.zoneNodeId === undefined) {
+    state.zoneNodeId = 0;
+    state.clearedNodeIds = [0];
+    state.woodChests = 0;
+    state.goldChests = 0;
+    state.morale = 3;
+    state.maxMorale = 3;
+  }
+  if (state.trophies === undefined) state.trophies = 80;
+  if (!Array.isArray(state.claimedLeagueChests)) state.claimedLeagueChests = [];
+  if (state.raidEventPoints === undefined) state.raidEventPoints = 0;
+  if (!Array.isArray(state.claimedRaidMilestones)) state.claimedRaidMilestones = [];
+  if (state.freePactDraws === undefined) state.freePactDraws = 2;
+  if (!Array.isArray(state.seenStories)) state.seenStories = [];
 }
-if (state && !state.seenStories) state.seenStories = [];
+
+const STAGE_PIN_LAYOUTS = [
+  // 0: West Midlands — sweeping valley road
+  [{ x: 16, y: 74 }, { x: 35, y: 54 }, { x: 52, y: 66 }, { x: 70, y: 40 }, { x: 85, y: 26 }],
+  // 1: West Lowlands — marshland S-curve
+  [{ x: 15, y: 30 }, { x: 32, y: 62 }, { x: 51, y: 46 }, { x: 68, y: 72 }, { x: 86, y: 34 }],
+  // 2: West Underworld — cavern descent
+  [{ x: 18, y: 28 }, { x: 38, y: 42 }, { x: 28, y: 72 }, { x: 64, y: 62 }, { x: 84, y: 30 }],
+  // 3: East Midlands — high ridge march
+  [{ x: 14, y: 68 }, { x: 33, y: 36 }, { x: 53, y: 52 }, { x: 72, y: 28 }, { x: 86, y: 64 }],
+  // 4: Netherworld — abyssal spiral
+  [{ x: 16, y: 58 }, { x: 36, y: 74 }, { x: 52, y: 38 }, { x: 70, y: 60 }, { x: 85, y: 26 }],
+  // 5: East Underworld — citadel ascent
+  [{ x: 16, y: 72 }, { x: 34, y: 48 }, { x: 50, y: 68 }, { x: 69, y: 44 }, { x: 85, y: 24 }],
+];
 
 const uiState = {
   selectedWarlordId: WARLORDS[0].id,
   sheet: null, // null | 'menu' | 'map' | 'battle' | 'event' | 'home'
-  menuSubtab: 'brigade', // 'brigade' | 'rituals' | 'pacts'
+  menuView: 'hub', // 'hub' | 'brigade' | 'pacts' | 'evolution' | 'blood_brothers' | 'empower' | 'train' | 'skills' | 'camp'
   mapSelectedRealm: 0,
+  mapSelectedZone: 0,
+  mapWorldMode: false,
   mapHint: 'Tap a glowing arrow or press Go to march along the road!',
   selectedBrigadeSlot: null,
   vaultFilter: 'all',
@@ -77,6 +110,8 @@ const uiState = {
   bbSanguineShades: 0,
   empUid: null,
   pvpMode: 'ranked',
+  coliseumLeagueFilter: 'auto',
+  rivalScoutSeed: 0,
   sim: {
     p1Form: 'skein_5',
     p2Form: 'valley_5',
@@ -144,6 +179,7 @@ function renderAwakening() {
     isoController = null;
   }
   const chosen = WARLORDS.find((w) => w.id === uiState.selectedWarlordId) || WARLORDS[0];
+  const wlLore = WARLORD_LORE[chosen.id] || { title: chosen.archetype, lore: chosen.desc };
   rootEl.innerHTML = `
     <div class="awakening-cinema">
       <div style="text-align:center">
@@ -157,11 +193,12 @@ function renderAwakening() {
         <div class="awakening-hero-fig">
           <img src="${chosen.img}" alt="${chosen.name}" />
         </div>
-        <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;flex-direction:column;gap:10px">
           <div>
             <span class="rarity-badge" style="background:#561318;color:var(--gold-bright)">${chosen.race} · ${chosen.archetype}</span>
-            <h2 style="margin:4px 0 4px;font-family:var(--font-display);font-size:1.7rem;color:var(--gold-bright);text-shadow:0 3px 8px #000">${chosen.name}</h2>
-            <p style="margin:0;color:#e6dac6;font-size:13px">${chosen.desc}</p>
+            <h2 style="margin:4px 0 2px;font-family:var(--font-display);font-size:1.7rem;color:var(--gold-bright);text-shadow:0 3px 8px #000">${chosen.name}</h2>
+            <div class="awakening-lore-title">${wlLore.title}</div>
+            <p class="awakening-lore-quote">"${wlLore.lore}"</p>
           </div>
 
           <div class="mini-stat-bars">
@@ -224,103 +261,282 @@ function renderAwakening() {
   });
 }
 
-// === INTERACTIVE ARNASHIA WORLD MAP SHEET ===
+// === INTERACTIVE ILLUSTRATED REGION STAGE MAP SHEET ===
 function renderWorldMapSheet() {
   const clearedSet = new Set(state.clearedZones);
   const selIdx = uiState.mapSelectedRealm ?? state.activeRealmIdx;
   const selRealm = REALMS[selIdx] || REALMS[0];
   const prevRealmCleared = selIdx === 0 || REALMS[selIdx - 1].zones.every((z) => clearedSet.has(z.id));
+  const selZoneIdx = Math.max(0, Math.min(selRealm.zones.length - 1, uiState.mapSelectedZone ?? 0));
+  const selZone = selRealm.zones[selZoneIdx];
+  const selZoneUnlocked = prevRealmCleared && (selZoneIdx === 0 || clearedSet.has(selRealm.zones[selZoneIdx - 1].id));
+  const selZoneCleared = clearedSet.has(selZone.id);
+  const isCurrentActive = state.activeRealmIdx === selIdx && state.activeZoneIdx === selZoneIdx;
 
-  return `
-    <div class="arnashia-split">
-      <div>
-        <div class="arnashia-parchment-box">
+  const topStrip = `
+    <div class="map-top-bar">
+      <div class="region-pill-scroll">
+        ${REALMS.map((r, idx) => {
+          const unlocked = idx === 0 || REALMS[idx - 1].zones.every((z) => clearedSet.has(z.id));
+          const cCount = r.zones.filter((z) => clearedSet.has(z.id)).length;
+          return `
+            <button class="region-pill-btn ${!uiState.mapWorldMode && idx === selIdx ? 'active' : ''} ${!unlocked ? 'locked' : ''}" data-pick-map-realm="${idx}">
+              ${!unlocked ? `<img src="./art/ui/icon_lock.webp" class="mini-wiki-ico" alt="" />` : ''}
+              <span>${r.name}</span>
+              <span class="region-pill-prog">${cCount}/5</span>
+            </button>`;
+        }).join('')}
+      </div>
+      <button class="gbtn ${uiState.mapWorldMode ? 'gbtn-gold' : 'gbtn-iron'} gbtn-sm map-world-toggle" id="btn-toggle-world-map">
+        ${icon('map', 'svg-ico-sm')} ${uiState.mapWorldMode ? 'REGION VIEW' : 'WORLD MAP'}
+      </button>
+    </div>
+  `;
+
+  if (uiState.mapWorldMode) {
+    return `
+      ${topStrip}
+      <div class="world-atlas-stage">
+        <div class="arnashia-parchment-box world-atlas-frame">
           <img src="./art/maps/arnashia_worldmap.webp" alt="World Map of Arnashia" />
           ${REALMS.map((r, idx) => {
             const unlocked = idx === 0 || REALMS[idx - 1].zones.every((z) => clearedSet.has(z.id));
+            const cCount = r.zones.filter((z) => clearedSet.has(z.id)).length;
             return `
               <button
                 class="map-pin-btn ${idx === selIdx ? 'active' : ''} ${!unlocked ? 'locked' : ''}"
                 style="left:${r.pin.x}%;top:${r.pin.y}%"
                 data-pick-map-realm="${idx}"
               >
-                ${r.name}
+                ${r.name} (${cCount}/5)
               </button>`;
           }).join('')}
         </div>
-        <div class="text-muted" style="font-size:11px;text-align:center;margin-top:6px">
-          Tap any Region pin on Arnashia to inspect Areas, Levels &amp; Monsters
+      </div>
+    `;
+  }
+
+  const coords = STAGE_PIN_LAYOUTS[selIdx % STAGE_PIN_LAYOUTS.length];
+  const polylinePts = coords.map((p) => `${p.x},${p.y}`).join(' ');
+  const bossTpl = TEMPLATE_BY_ID[selZone.boss];
+  const mobs = (selZone.encounterTable || []).slice(0, 4).map((id) => TEMPLATE_BY_ID[id]).filter(Boolean);
+
+  return `
+    ${topStrip}
+    <div class="region-stage-canvas" style="background-image:url('${selRealm.regionMap}')">
+      <div class="region-stage-vignette"></div>
+
+      <div class="region-stage-badge">
+        <span class="game-kicker">${selRealm.subtitle}</span>
+        <div class="region-stage-title">${selRealm.name}</div>
+        <div style="display:flex;gap:6px;margin-top:3px">
+          <span class="meta-chip reward">LV. ${selRealm.levelRange[0]}–${selRealm.levelRange[1]}</span>
+          <span class="meta-chip">${selRealm.zones.filter((z) => clearedSet.has(z.id)).length}/5 CLEARED</span>
         </div>
       </div>
 
-      <div>
-        <div class="region-detail-header" style="background-image:url('${selRealm.regionMap}')">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <span class="hud-badge gold">LV. ${selRealm.levelRange[0]}–${selRealm.levelRange[1]}</span>
-            <span class="meta-chip">${selRealm.zones.filter((z) => clearedSet.has(z.id)).length}/5 AREAS CLEARED</span>
-          </div>
-          <div class="game-headline" style="margin-top:6px">${selRealm.name}</div>
-          <div style="font-size:12px;color:#dfd2be">${selRealm.storySummary}</div>
-        </div>
+      <svg class="stage-trail-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points="${polylinePts}" class="stage-trail-shadow" />
+        <polyline points="${polylinePts}" class="stage-trail-gold" />
+      </svg>
 
-        <div class="area-cards-stack">
-          ${selRealm.zones
-            .map((z, zIdx) => {
-              const zCleared = clearedSet.has(z.id);
-              const zUnlocked = prevRealmCleared && (zIdx === 0 || clearedSet.has(selRealm.zones[zIdx - 1].id));
-              const isCurrent = state.activeRealmIdx === selIdx && state.activeZoneIdx === zIdx;
-              const bossTpl = TEMPLATE_BY_ID[z.boss];
-              const mobs = (z.encounterTable || []).slice(0, 4).map((id) => TEMPLATE_BY_ID[id]).filter(Boolean);
-              return `
-                <div class="area-wiki-card ${isCurrent ? 'current' : ''} ${!zUnlocked ? 'locked' : ''}">
-                  <img src="${z.areaArt}" alt="${z.name}" class="area-thumb" />
-                  <div>
-                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                      <strong style="font-family:var(--font-display);font-size:14px;color:var(--gold-bright)">${zIdx + 1}. ${z.name}</strong>
-                      <span class="meta-chip">LV.${z.levelRange[0]}–${z.levelRange[1]}</span>
-                      ${zCleared ? '<span class="cleared-seal">CLEARED</span>' : ''}
-                    </div>
-                    <div class="text-muted" style="font-size:11.5px;font-style:italic;margin-top:2px">"${z.wikiFlavor}"</div>
-                    <div class="area-mob-strip" title="Area Encounter Monsters & Boss">
-                      ${mobs.map((m) => `<div class="area-mob-chip" title="${m.name}"><img src="${m.img}" alt="${m.shortName}" /></div>`).join('')}
-                      <div class="area-mob-chip boss" title="Area Boss: ${bossTpl.name}"><img src="${bossTpl.img}" alt="${bossTpl.shortName}" /></div>
-                    </div>
-                  </div>
-                  <div>
-                    <button class="gbtn ${zUnlocked ? (isCurrent ? 'gbtn-gold' : 'gbtn-crimson') : 'gbtn-iron'} gbtn-sm" data-travel-zone="${selIdx}:${zIdx}" ${!zUnlocked ? 'disabled' : ''}>
-                      ${!zUnlocked ? 'LOCKED' : isCurrent ? 'HERE' : 'DEPLOY'}
-                    </button>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
+      ${selRealm.zones
+        .map((z, zIdx) => {
+          const pt = coords[zIdx] || { x: 18 + zIdx * 16, y: 50 };
+          const zCleared = clearedSet.has(z.id);
+          const zUnlocked = prevRealmCleared && (zIdx === 0 || clearedSet.has(selRealm.zones[zIdx - 1].id));
+          const isSelected = zIdx === selZoneIdx;
+          const isHere = state.activeRealmIdx === selIdx && state.activeZoneIdx === zIdx;
+          const zBoss = TEMPLATE_BY_ID[z.boss];
+          return `
+            <button
+              class="stage-node-pin ${isSelected ? 'selected' : ''} ${zCleared ? 'cleared' : ''} ${!zUnlocked ? 'locked' : ''} ${isHere ? 'is-here' : ''}"
+              style="left:${pt.x}%;top:${pt.y}%"
+              data-select-stage="${zIdx}"
+              title="${zIdx + 1}. ${z.name} (LV.${z.levelRange[0]}-${z.levelRange[1]})"
+            >
+              <span class="stage-num-badge">${zIdx + 1}</span>
+              <div class="stage-boss-medallion">
+                ${
+                  zUnlocked
+                    ? `<img src="${zBoss.img}" alt="${z.name}" />`
+                    : `<img src="./art/ui/icon_lock.webp" class="stage-lock-ico" alt="Locked" />`
+                }
+              </div>
+              ${zCleared ? `<span class="stage-clear-tick">${icon('check', 'svg-ico-sm')}</span>` : ''}
+              <span class="stage-lv-pill">LV.${z.levelRange[0]}–${z.levelRange[1]}</span>
+            </button>
+          `;
+        })
+        .join('')}
+    </div>
+
+    <div class="stage-launch-bar">
+      <img src="${selZone.areaArt}" alt="${selZone.name}" class="stage-launch-banner" />
+      <div class="stage-launch-info">
+        <div class="stage-launch-title-row">
+          <strong class="stage-launch-name">${selZoneIdx + 1}. ${selZone.name}</strong>
+          <span class="meta-chip reward">LV.${selZone.levelRange[0]}–${selZone.levelRange[1]}</span>
+          ${selZoneCleared ? '<span class="cleared-seal">CLEARED</span>' : ''}
         </div>
+        <div class="stage-launch-quote">"${selZone.wikiFlavor}"</div>
+        <div class="area-mob-strip" title="Encounter Monsters & Area Boss">
+          ${mobs.map((m) => `<div class="area-mob-chip" title="${m.name}"><img src="${m.img}" alt="${m.shortName}" /></div>`).join('')}
+          <div class="area-mob-chip boss" title="Area Boss: ${bossTpl.name}"><img src="${bossTpl.img}" alt="${bossTpl.shortName}" /></div>
+        </div>
+      </div>
+      <div class="stage-launch-cta">
+        <button class="gbtn ${selZoneUnlocked ? (isCurrentActive ? 'gbtn-gold' : 'gbtn-crimson') : 'gbtn-iron'}" data-travel-zone="${selIdx}:${selZoneIdx}" ${!selZoneUnlocked ? 'disabled' : ''}>
+          ${!selZoneUnlocked ? `<img src="./art/ui/icon_lock.webp" class="btn-wiki-ico" alt="" /> LOCKED` : isCurrentActive ? 'CONTINUE' : 'ENTER AREA'}
+        </button>
       </div>
     </div>
   `;
 }
 
-// === MENU SHEET (BRIGADE, RITUALS, PACTS) ===
-function renderMenuSheet() {
-  const sub = uiState.menuSubtab || 'brigade';
-  const subBar = `
-    <div class="game-seg-bar">
-      <button class="gbtn ${sub === 'brigade' ? 'gbtn-gold' : 'gbtn-iron'}" data-menu-sub="brigade">${icon('shield')} Brigade &amp; Formations</button>
-      <button class="gbtn ${sub === 'rituals' ? 'gbtn-gold' : 'gbtn-iron'}" data-menu-sub="rituals">${icon('sparkles')} Rituals &amp; Evolution</button>
-      <button class="gbtn ${sub === 'pacts' ? 'gbtn-gold' : 'gbtn-iron'}" data-menu-sub="pacts">${icon('crown')} Pact Shrine (${state.pactMarks})</button>
+// === VISUAL ICON-TILE MENU HUB & FOCUSED SUB-VIEWS ===
+function countEvolvablePairs() {
+  const counts = {};
+  for (const f of state.roster) {
+    const tpl = TEMPLATE_BY_ID[f.templateId];
+    if (!tpl || tpl.isWarlord || f.stars >= tpl.maxStars) continue;
+    counts[f.templateId] = (counts[f.templateId] || 0) + 1;
+  }
+  return Object.values(counts).filter((c) => c >= 2).length;
+}
+
+function renderMenuHub() {
+  const wl = state.roster.find((f) => f.uid === state.warlordUid);
+  const wlTpl = TEMPLATE_BY_ID[wl.templateId];
+  const evoPairs = countEvolvablePairs();
+  const totalCrystals = Object.values(state.crystals || {}).reduce((a, b) => a + b, 0);
+  const freeDraws = state.freePactDraws || 0;
+
+  const tiles = [
+    {
+      id: 'brigade',
+      label: 'Brigade & Formations',
+      img: './art/ui/bbmenu_armory.webp',
+      badge: `${state.brigade.filter(Boolean).length}/5 READY`,
+      cls: '',
+    },
+    {
+      id: 'pacts',
+      label: 'Pact Summon',
+      img: './art/ui/chest.webp',
+      badge: freeDraws > 0 ? `FREE! ×${freeDraws}` : `${state.pactMarks} MK · ${state.bloodCoins} BC`,
+      cls: freeDraws > 0 ? 'tile-crimson-glow tile-free-pulse' : 'tile-crimson-glow',
+    },
+    {
+      id: 'evolution',
+      label: 'Evolution',
+      img: './art/ui/bbmenu_evolution.webp',
+      badge: evoPairs > 0 ? `${evoPairs} READY!` : 'SPAWN + SEED',
+      cls: evoPairs > 0 ? 'tile-gold-glow' : '',
+    },
+    {
+      id: 'blood_brothers',
+      label: 'Blood Brothers',
+      img: './art/ui/bbmenu_bloodbrothers.webp',
+      badge: `${(state.shades || 0) + (state.sanguineShades || 0)} SHADES`,
+      cls: '',
+    },
+    {
+      id: 'empower',
+      label: 'Empower',
+      img: './art/ui/bbmenu_empower.webp',
+      badge: `${totalCrystals} CRYSTALS`,
+      cls: '',
+    },
+    {
+      id: 'train',
+      label: 'Merge XP',
+      img: './art/ui/bbmenu_mergexp.webp',
+      badge: 'MAX FOR PE',
+      cls: '',
+    },
+    {
+      id: 'skills',
+      label: 'Warlord Skills',
+      img: './art/ui/bbmenu_addskill.webp',
+      badge: '3 MEDALLIONS',
+      cls: '',
+    },
+    {
+      id: 'camp',
+      label: 'Warlord Lore & Camp',
+      img: wlTpl.img,
+      badge: `LV.${wl.level} ${wlTpl.shortName}`,
+      cls: 'tile-warlord-portrait',
+    },
+  ];
+
+  return `
+    <div class="command-hub-grid">
+      ${tiles
+        .map(
+          (t) => `
+          <button class="hub-icon-tile ${t.cls}" data-menu-tile="${t.id}">
+            <span class="hub-tile-badge ${t.id === 'pacts' && freeDraws > 0 ? 'badge-free' : ''}">${t.badge}</span>
+            <div class="hub-tile-art">
+              <img src="${t.img}" alt="${t.label}" />
+            </div>
+            <span class="hub-tile-label">${t.label}</span>
+          </button>`
+        )
+        .join('')}
     </div>
   `;
-  if (sub === 'brigade') return subBar + renderBrigadeTab();
-  if (sub === 'rituals') return subBar + renderRitualsView(state, uiState);
-  return subBar + renderPactsTab();
+}
+
+function renderMenuSheet() {
+  const view = uiState.menuView || 'hub';
+  if (view === 'hub') return renderMenuHub();
+  if (view === 'brigade') return renderBrigadeTab();
+  if (view === 'pacts') return renderPactsTab();
+  if (view === 'skills') return renderWarlordSkillsSubView();
+  if (view === 'camp') return renderHomeSheet();
+  // Ritual views: evolution | blood_brothers | empower | train
+  uiState.ritualMode = view;
+  return renderRitualsView(state, uiState);
+}
+
+function renderWarlordSkillsSubView() {
+  const wl = state.roster.find((f) => f.uid === state.warlordUid);
+  const wlTpl = TEMPLATE_BY_ID[wl.templateId];
+  const lore = WARLORD_LORE[wl.templateId] || { title: wlTpl.archetype };
+
+  return `
+    <div class="panel panel-ornate" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap">
+      <img src="${wlTpl.img}" style="height:112px;filter:drop-shadow(0 8px 14px #000)" alt="${wlTpl.name}" />
+      <div style="flex:1;min-width:180px">
+        <div class="game-kicker">${lore.title}</div>
+        <div class="game-headline">${wlTpl.name} · SKILL LV.${wl.skillLevel}/20</div>
+        <div class="text-muted" style="font-size:12px;margin-top:4px">Tap any Skill Medallion below to forge your Warlord's combat triad.</div>
+      </div>
+    </div>
+
+    <div class="skill-altar-grid">
+      ${['opening', 'active', 'reactive']
+        .map((cat, idx) => {
+          const sk = SKILLS[(wl.customSkills || [])[idx]] || WARLORD_SKILLS_BY_CATEGORY[cat][0];
+          return `
+            <button class="skill-medallion-btn" data-open-skill-picker="${idx}">
+              <span class="game-kicker">${cat} SLOT</span>
+              <strong style="font-family:var(--font-display);color:var(--gold-bright);font-size:14px">${sk.name}</strong>
+              <span class="meta-chip" style="align-self:flex-start;margin:2px 0">${sk.baseProb}% BASE PROC</span>
+              <span class="text-muted" style="font-size:11.5px">${sk.desc}</span>
+            </button>`;
+        })
+        .join('')}
+    </div>
+  `;
 }
 
 function renderBrigadeTab() {
   const form = FORMATIONS_BY_ID[state.formationId] || FORMATIONS_BY_ID.skein_5;
   const activeInsts = getBrigadeInstances(state);
   const totalPower = activeInsts.reduce((s, f) => s + (f ? computePower(f) : 0), 0);
-  const wl = state.roster.find((f) => f.uid === state.warlordUid);
 
   const filteredVault = state.roster
     .filter((f) => uiState.vaultFilter === 'all' || getEffectiveRarity(TEMPLATE_BY_ID[f.templateId], f.stars) === uiState.vaultFilter)
@@ -346,7 +562,7 @@ function renderBrigadeTab() {
               <div class="tac-slot depth-${row} ${uiState.selectedBrigadeSlot === idx ? 'selected' : ''}" data-brigade-slot="${idx}">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
                   <span class="pos-pill ${rowInfo.cls}">${rowInfo.code}</span>
-                  ${inst ? `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${inst.uid}">INFO</button>` : ''}
+                  ${inst ? `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${inst.uid}">CARD</button>` : ''}
                 </div>
                 ${
                   inst
@@ -375,25 +591,6 @@ function renderBrigadeTab() {
       </div>
     </div>
 
-    ${
-      wl
-        ? `<div class="game-section-label">WARLORD SKILL MEDALLIONS (TAP TO SWAP)</div>
-           <div class="skill-altar-grid" style="margin-bottom:14px">
-             ${['opening', 'active', 'reactive']
-               .map((cat, idx) => {
-                 const sk = SKILLS[(wl.customSkills || [])[idx]] || WARLORD_SKILLS_BY_CATEGORY[cat][0];
-                 return `
-                   <button class="skill-medallion-btn" data-open-skill-picker="${idx}">
-                     <span class="game-kicker">${cat} SLOT</span>
-                     <strong style="font-family:var(--font-display);color:var(--gold-bright);font-size:13px">${sk.name}</strong>
-                     <span class="text-muted" style="font-size:11px">${sk.desc}</span>
-                   </button>`;
-               })
-               .join('')}
-           </div>`
-        : ''
-    }
-
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
       <div class="game-section-label" style="margin:0;border:none">
         ${uiState.selectedBrigadeSlot !== null ? `TAP A FAMILIAR TO ASSIGN SLOT ${uiState.selectedBrigadeSlot + 1}` : `FAMILIAR VAULT (${state.roster.length})`}
@@ -410,7 +607,7 @@ function renderBrigadeTab() {
         .map((f) =>
           renderFamiliarTile(f, {
             inBrigade: state.brigade.includes(f.uid),
-            extraTag: `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${f.uid}">INFO</button>`,
+            extraTag: `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${f.uid}">CARD</button>`,
           })
         )
         .join('')}
@@ -419,8 +616,33 @@ function renderBrigadeTab() {
 }
 
 function renderPactsTab() {
+  const freeDraws = state.freePactDraws || 0;
   return `
     <div style="display:grid;gap:14px">
+      ${
+        freeDraws > 0
+          ? `<div class="free-pact-banner">
+               <div class="free-pact-left">
+                 <img src="./art/ui/chest.webp" class="free-pact-chest" alt="" />
+                 <div>
+                   <span class="rarity-badge" style="background:#ffe08a;color:#2b1104">WARLORD'S BLOOD GIFT</span>
+                   <h3 class="free-pact-title">FREE BLOOD PACT SUMMON</h3>
+                   <div class="free-pact-odds">Guaranteed EPIC · 32% LEGENDARY · 10% MYTHIC!</div>
+                 </div>
+               </div>
+               <button class="gbtn gbtn-gold gbtn-lg free-pact-cta" data-draw-free-pact="1">
+                 ${icon('sparkles')} FREE BLOOD PACT (${freeDraws} LEFT)
+               </button>
+             </div>`
+          : ''
+      }
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="hud-stat-chip"><img src="./art/ui/icon_gold.webp" class="mini-wiki-ico" alt="" /> ${state.gold.toLocaleString()} GOLD</span>
+        <span class="hud-stat-chip" style="border-color:#9b773c">${icon('crown', 'svg-ico-sm')} ${state.pactMarks} PACT MARKS</span>
+        <span class="hud-stat-chip" style="border-color:#a6262e">${icon('blood', 'svg-ico-sm')} ${state.bloodCoins} BLOOD COINS</span>
+      </div>
+
       <div class="pact-cards">
         <div class="pact-card">
           <div>
@@ -469,7 +691,7 @@ function renderPactsTab() {
         uiState.pactReveal
           ? `<div class="panel panel-ornate">
                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                 <span class="game-headline">SUMMONED (${uiState.pactReveal.length})</span>
+                 <span class="game-headline">RECENTLY SUMMONED (${uiState.pactReveal.length})</span>
                  <button class="gbtn gbtn-iron gbtn-sm" id="btn-clear-reveal">DISMISS</button>
                </div>
                <div class="vault-grid">${uiState.pactReveal.map((inst) => renderFamiliarTile(inst)).join('')}</div>
@@ -480,17 +702,75 @@ function renderPactsTab() {
   `;
 }
 
+// === ABYSSAL RIFT RAID EVENT HUB ===
 function renderRaidsSheet() {
+  const pts = state.raidEventPoints || 0;
+  const claimedSet = new Set(state.claimedRaidMilestones || []);
+  const maxPts = RAID_EVENT_MILESTONES[RAID_EVENT_MILESTONES.length - 1].points;
+  const pctTotal = Math.min(100, Math.round((pts / maxPts) * 100));
+
   return `
+    <div class="raid-event-poster" style="background-image:linear-gradient(96deg, rgba(16,8,11,0.92) 32%, rgba(28,10,14,0.62) 100%), url('./art/bg/abyss_cathedral.webp')">
+      <div class="raid-poster-top">
+        <div>
+          <span class="rarity-badge" style="background:#8a1820;color:#ffe499;border:1px solid #f3c65f">WORLD RAID EVENT</span>
+          <h3 class="raid-poster-title">ABYSSAL RIFT: DRAGON HUNT</h3>
+          <div class="raid-poster-sub">Deal Raid damage &amp; slay Mythic Titans to claim Tiamat &amp; Azi Dahaka!</div>
+        </div>
+        <div class="raid-pts-box">
+          <span class="game-kicker">EVENT POINTS</span>
+          <strong class="raid-pts-val">${pts.toLocaleString()}</strong>
+          <span class="text-muted" style="font-size:10px">/ ${maxPts.toLocaleString()} PTS</span>
+        </div>
+      </div>
+      <div class="league-progress-track" style="margin-top:10px;height:12px">
+        <div class="league-progress-fill" style="width:${pctTotal}%;background:linear-gradient(90deg, #b81f27, #f59e0b, #ffe08a)"></div>
+      </div>
+    </div>
+
+    <div class="game-section-label">MILESTONE REWARD TRACK</div>
+    <div class="raid-ms-track">
+      ${RAID_EVENT_MILESTONES.map((ms) => {
+        const reached = pts >= ms.points;
+        const claimed = claimedSet.has(ms.id);
+        const famTpl = ms.rewards.rewardFamiliar ? TEMPLATE_BY_ID[ms.rewards.rewardFamiliar] : null;
+        const ptsShort = ms.points >= 1000 ? `${(ms.points / 1000).toFixed(ms.points % 1000 === 0 ? 0 : 1)}K` : ms.points;
+        return `
+          <div class="raid-ms-card ${reached && !claimed ? 'claimable' : ''} ${claimed ? 'claimed' : ''} ${famTpl ? 'is-hero-ms' : ''}">
+            <div class="raid-ms-pts">${ptsShort} PTS</div>
+            <div class="raid-ms-art">
+              ${
+                famTpl
+                  ? `<img src="${famTpl.img}" alt="${famTpl.name}" class="raid-ms-fam" title="${famTpl.name}" />`
+                  : `<img src="./art/ui/chest.webp" alt="${ms.title}" class="raid-ms-chest" />`
+              }
+            </div>
+            <div class="raid-ms-name">${famTpl ? famTpl.shortName : ms.title}</div>
+            <div class="raid-ms-loot">${ms.rewards.bloodCoins} BC · ${ms.rewards.pactMarks} MK</div>
+            ${
+              claimed
+                ? `<span class="cleared-seal">${icon('check', 'svg-ico-sm')} DONE</span>`
+                : reached
+                ? `<button class="gbtn gbtn-gold gbtn-sm promo-claim-btn" data-claim-raid-ms="${ms.id}">CLAIM</button>`
+                : `<span class="promo-lock-tag"><img src="./art/ui/icon_lock.webp" class="mini-wiki-ico" alt="" /> LOCKED</span>`
+            }
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="game-section-label">ACTIVE TITAN BOUNTIES</div>
     <div class="raid-grid">
-      ${RAID_BOSSES.map((rb) => {
+      ${RAID_BOSSES.map((rb, rbIdx) => {
         const prog = state.raids[rb.id] || { currentHp: rb.maxHp, clears: 0 };
         const pct = Math.max(0, Math.round((prog.currentHp / rb.maxHp) * 100));
         const tpl = TEMPLATE_BY_ID[rb.templateId];
+        const killPts = 1000 + rbIdx * 1000;
         return `
           <div class="raid-card">
             <div class="raid-banner" style="background-image:url('${rb.bg}')">
               <img src="${tpl.img}" alt="${rb.name}" />
+              <span class="raid-kill-pts-badge">+${killPts.toLocaleString()} KILL PTS</span>
             </div>
             <div class="raid-body">
               <div>
@@ -524,15 +804,18 @@ function renderRaidsSheet() {
 function renderHomeSheet() {
   const wl = state.roster.find((f) => f.uid === state.warlordUid);
   const wlTpl = TEMPLATE_BY_ID[wl.templateId];
-  const curRank = PVP_RANKS[Math.min(state.pvpRankIdx, PVP_RANKS.length - 1)];
+  const curLeague = getLeagueForTrophies(state.trophies || 0);
+  const lore = WARLORD_LORE[wl.templateId] || { title: wlTpl.archetype, lore: wlTpl.desc };
   return `
     <div style="display:grid;gap:14px">
       <div class="panel panel-ornate" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
-        <img src="${wlTpl.img}" style="height:140px" alt="${wlTpl.name}" />
-        <div style="flex:1;min-width:200px">
-          <div class="game-kicker">${curRank.title}</div>
+        <img src="${wlTpl.img}" style="height:152px;filter:drop-shadow(0 10px 14px #000)" alt="${wlTpl.name}" />
+        <div style="flex:1;min-width:210px">
+          <div class="game-kicker" style="color:${curLeague.badgeColor}">${curLeague.name} · ${(state.trophies || 0).toLocaleString()} BP</div>
           <div class="game-headline">${wlTpl.name} · LV.${wl.level}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+          <div class="awakening-lore-title" style="margin-top:2px">${lore.title}</div>
+          <p class="awakening-lore-quote" style="margin:6px 0 8px">"${lore.lore}"</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
             <span class="meta-chip">WINS: ${state.battlesWon}</span>
             <span class="meta-chip">AREAS: ${state.clearedZones.length}/30</span>
             <span class="meta-chip reward">HORNS: ${state.horns}</span>
@@ -722,11 +1005,23 @@ function render() {
   const xpPct = Math.min(100, Math.round((wl.xp / xpNeed) * 100));
   const enPct = Math.min(100, Math.round((state.energy / state.maxEnergy) * 100));
 
+  const menuSubTitles = {
+    hub: 'Command Hub',
+    brigade: 'Brigade & Formations',
+    pacts: 'Pact Summoning Shrine',
+    evolution: 'Evolution Altar',
+    blood_brothers: 'Blood Brothers Ritual',
+    empower: 'Crystal Empowerment',
+    train: 'Merge XP Training',
+    skills: 'Warlord Skills',
+    camp: 'Warlord Lore & Camp',
+  };
+
   const sheetTitles = {
-    menu: 'Command Hall',
+    menu: menuSubTitles[uiState.menuView || 'hub'] || 'Command Hub',
     map: 'World of Arnashia',
     battle: 'Coliseum & Battle Simulator',
-    event: 'Raid Boss Hunting Grounds',
+    event: 'Abyssal Rift Raid Event',
     home: 'Warlord Camp',
   };
 
@@ -739,11 +1034,16 @@ function render() {
     else if (uiState.sheet === 'event') body = renderRaidsSheet();
     else if (uiState.sheet === 'home') body = renderHomeSheet();
 
+    const showMenuBack = uiState.sheet === 'menu' && (uiState.menuView || 'hub') !== 'hub';
+
     sheetHtml = `
       <div class="sheet-backdrop" id="sheet-backdrop">
         <div class="sheet-window">
           <div class="sheet-header">
-            <h2 class="sheet-title">${sheetTitles[uiState.sheet]}</h2>
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              ${showMenuBack ? `<button class="gbtn gbtn-iron gbtn-sm" id="btn-menu-back">${icon('arrowLeft', 'svg-ico-sm')} MENU</button>` : ''}
+              <h2 class="sheet-title">${sheetTitles[uiState.sheet]}</h2>
+            </div>
             <button class="gbtn gbtn-gold gbtn-sm" id="btn-close-sheet">${icon('close', 'svg-ico-sm')} MAP</button>
           </div>
           <div class="sheet-body" id="sheet-body">${body}</div>
@@ -751,6 +1051,12 @@ function render() {
       </div>
     `;
   }
+
+  const anyBrigadeDamaged = activeInsts.some((inst) => {
+    if (!inst || inst.currentHp === null) return false;
+    return inst.currentHp < computeFamiliarStats(inst).hp;
+  });
+  const needsHeal = state.energy < state.maxEnergy || anyBrigadeDamaged;
 
   const inspectInst = uiState.inspectUid ? state.roster.find((f) => f.uid === uiState.inspectUid) : null;
 
@@ -763,7 +1069,10 @@ function render() {
     <div class="cabinet-backdrop">
       <div class="game-cabinet">
         <header class="bb-hud-top">
-          <button class="hud-circle-btn" id="btn-open-home" title="Warlord Camp">${icon('home')}</button>
+          <div class="hud-action-col">
+            <button class="hud-circle-btn" id="btn-open-home" title="Warlord Camp &amp; Lore">${icon('home')}</button>
+            <span class="hud-micro-lbl">CAMP</span>
+          </div>
 
           <div class="hud-gauges-wrap">
             <div class="hud-row">
@@ -794,7 +1103,10 @@ function render() {
             </div>
           </div>
 
-          <button class="hud-circle-btn" id="btn-quick-camp" title="Camp Heal &amp; Refill Energy">${icon('heal')}</button>
+          <div class="hud-action-col">
+            <button class="hud-circle-btn ${needsHeal ? 'needs-heal' : ''}" id="btn-quick-camp" title="Camp Heal: Restore Full Brigade HP &amp; Refill Energy">${icon('heal')}</button>
+            <span class="hud-micro-lbl ${needsHeal ? 'lbl-heal-glow' : ''}">HEAL</span>
+          </div>
 
           <div class="hud-level-shield">
             <span>LEVEL</span>
@@ -1092,12 +1404,27 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       const target = btn.dataset.openSheet;
       uiState.sheet = uiState.sheet === target ? null : target;
-      if (uiState.sheet === 'map') uiState.mapSelectedRealm = state.activeRealmIdx;
+      if (uiState.sheet === 'menu') {
+        uiState.menuView = 'hub';
+      } else if (uiState.sheet === 'map') {
+        uiState.mapSelectedRealm = state.activeRealmIdx;
+        uiState.mapSelectedZone = state.activeZoneIdx;
+        uiState.mapWorldMode = false;
+      }
       uiState.selectedBrigadeSlot = null;
       render();
       const sb = rootEl.querySelector('#sheet-body');
       if (sb) sb.scrollTop = 0;
     });
+  });
+
+  rootEl.querySelector('#btn-menu-back')?.addEventListener('click', () => {
+    uiState.menuView = 'hub';
+    uiState.selectedBrigadeSlot = null;
+    sfx.step();
+    render();
+    const sb = rootEl.querySelector('#sheet-body');
+    if (sb) sb.scrollTop = 0;
   });
 
   rootEl.querySelector('#btn-close-sheet')?.addEventListener('click', () => {
@@ -1112,10 +1439,32 @@ function bindEvents() {
     }
   });
 
-  // World Map Pin & Travel
+  // World Map & Region Stage Node Controls
+  rootEl.querySelector('#btn-toggle-world-map')?.addEventListener('click', () => {
+    uiState.mapWorldMode = !uiState.mapWorldMode;
+    sfx.step();
+    render();
+  });
   rootEl.querySelectorAll('[data-pick-map-realm]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      uiState.mapSelectedRealm = Number(btn.dataset.pickMapRealm);
+      const rIdx = Number(btn.dataset.pickMapRealm);
+      uiState.mapSelectedRealm = rIdx;
+      uiState.mapWorldMode = false;
+      // Pick active zone if current realm, else first uncleared unlocked zone or 0
+      if (rIdx === state.activeRealmIdx) {
+        uiState.mapSelectedZone = state.activeZoneIdx;
+      } else {
+        const r = REALMS[rIdx];
+        const firstUncleared = r.zones.findIndex((z) => !state.clearedZones.includes(z.id));
+        uiState.mapSelectedZone = firstUncleared >= 0 ? firstUncleared : 0;
+      }
+      sfx.step();
+      render();
+    });
+  });
+  rootEl.querySelectorAll('[data-select-stage]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.mapSelectedZone = Number(btn.dataset.selectStage);
       sfx.step();
       render();
     });
@@ -1137,11 +1486,16 @@ function bindEvents() {
     });
   });
 
-  // Menu Subtabs
-  rootEl.querySelectorAll('[data-menu-sub]').forEach((btn) => {
+  // Icon-Tile Menu Hub
+  rootEl.querySelectorAll('[data-menu-tile]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      uiState.menuSubtab = btn.dataset.menuSub;
+      const tileId = btn.dataset.menuTile;
+      uiState.menuView = tileId;
+      if (['evolution', 'blood_brothers', 'empower', 'train'].includes(tileId)) {
+        uiState.ritualMode = tileId;
+      }
       uiState.selectedBrigadeSlot = null;
+      sfx.step();
       render();
       const sb = rootEl.querySelector('#sheet-body');
       if (sb) sb.scrollTop = 0;
@@ -1175,6 +1529,30 @@ function bindEvents() {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       uiState.inspectUid = btn.dataset.inspectUid;
+      render();
+    });
+  });
+  rootEl.querySelectorAll('[data-inspect-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [action, uid] = btn.dataset.inspectAction.split(':');
+      uiState.inspectUid = null;
+      uiState.sheet = 'menu';
+      uiState.menuView = action;
+      if (action === 'evolution') {
+        uiState.ritualMode = 'evolution';
+        uiState.evoSpawnUid = uid;
+        uiState.evoSeedUid = null;
+      } else if (action === 'blood_brothers') {
+        uiState.ritualMode = 'blood_brothers';
+        uiState.bbMasterUid = uid;
+        uiState.bbSacrificeUids = uiState.bbSacrificeUids.filter((id) => id !== uid);
+      } else if (action === 'empower') {
+        uiState.ritualMode = 'empower';
+        uiState.empUid = uid;
+      } else if (action === 'train') {
+        uiState.ritualMode = 'train';
+      }
+      sfx.step();
       render();
     });
   });
@@ -1301,7 +1679,7 @@ function bindEvents() {
   rootEl.querySelectorAll('.fam-tile[data-fam-uid]').forEach((tile) => {
     tile.addEventListener('click', () => {
       const uid = tile.dataset.famUid;
-      if (uiState.sheet === 'menu' && uiState.menuSubtab === 'brigade') {
+      if (uiState.sheet === 'menu' && uiState.menuView === 'brigade') {
         if (uiState.selectedBrigadeSlot !== null) {
           const existingIdx = state.brigade.indexOf(uid);
           if (existingIdx !== -1) {
@@ -1320,7 +1698,7 @@ function bindEvents() {
           uiState.inspectUid = uid;
           render();
         }
-      } else if (uiState.sheet === 'menu' && uiState.menuSubtab === 'rituals' && uiState.ritualMode === 'evolution') {
+      } else if (uiState.sheet === 'menu' && uiState.menuView === 'evolution') {
         if (!uiState.evoSpawnUid) {
           uiState.evoSpawnUid = uid;
           uiState.evoSeedUid = null;
@@ -1328,7 +1706,7 @@ function bindEvents() {
           uiState.evoSeedUid = uid;
         }
         render();
-      } else if (uiState.sheet === 'menu' && uiState.menuSubtab === 'rituals' && uiState.ritualMode === 'blood_brothers') {
+      } else if (uiState.sheet === 'menu' && uiState.menuView === 'blood_brothers') {
         const idx = uiState.bbSacrificeUids.indexOf(uid);
         if (idx >= 0) uiState.bbSacrificeUids.splice(idx, 1);
         else uiState.bbSacrificeUids.push(uid);
@@ -1343,7 +1721,10 @@ function bindEvents() {
   // Rituals Events
   rootEl.querySelectorAll('[data-ritual-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      uiState.ritualMode = btn.dataset.ritualMode;
+      const m = btn.dataset.ritualMode;
+      uiState.ritualMode = m;
+      uiState.menuView = m;
+      sfx.step();
       render();
     });
   });
@@ -1430,19 +1811,35 @@ function bindEvents() {
     });
   });
 
-  // Pacts
+  // Pacts & Animated Summoning Ceremony
+  rootEl.querySelectorAll('[data-draw-free-pact]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cnt = Number(btn.dataset.drawFreePact || 1);
+      const res = drawPact(state, 'blood', cnt, true);
+      if (!res.ok) return showToast(res.error);
+      uiState.pactReveal = res.drawn;
+      playPactCeremony(res.drawn, () => {
+        const best = res.drawn.reduce((a, b) =>
+          RARITY_ORDER.indexOf(TEMPLATE_BY_ID[b.templateId].rarity) > RARITY_ORDER.indexOf(TEMPLATE_BY_ID[a.templateId].rarity) ? b : a
+        );
+        showToast(`Free Blood Pact! Bound ${getDisplayName(best)}!`);
+        render();
+      });
+    });
+  });
   rootEl.querySelectorAll('[data-draw-pact]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [tier, cnt] = btn.dataset.drawPact.split(':');
-      const res = drawPact(state, tier, Number(cnt));
+      const res = drawPact(state, tier, Number(cnt), false);
       if (!res.ok) return showToast(res.error);
-      sfx.ritual();
       uiState.pactReveal = res.drawn;
-      const best = res.drawn.reduce((a, b) =>
-        RARITY_ORDER.indexOf(TEMPLATE_BY_ID[b.templateId].rarity) > RARITY_ORDER.indexOf(TEMPLATE_BY_ID[a.templateId].rarity) ? b : a
-      );
-      showToast(`Summoned ${res.drawn.length}! Highlight: ${getDisplayName(best)}`);
-      render();
+      playPactCeremony(res.drawn, () => {
+        const best = res.drawn.reduce((a, b) =>
+          RARITY_ORDER.indexOf(TEMPLATE_BY_ID[b.templateId].rarity) > RARITY_ORDER.indexOf(TEMPLATE_BY_ID[a.templateId].rarity) ? b : a
+        );
+        showToast(`Summoned ${res.drawn.length}! Highlight: ${getDisplayName(best)}`);
+        render();
+      });
     });
   });
   rootEl.querySelector('#btn-clear-reveal')?.addEventListener('click', () => {
@@ -1450,23 +1847,61 @@ function bindEvents() {
     render();
   });
 
-  // Raids
+  // Raid Event Hub & Milestones
   rootEl.querySelectorAll('[data-raid-atk]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [raidId, mode] = btn.dataset.raidAtk.split(':');
       startRaidBattle(raidId, mode === 'allout');
     });
   });
+  rootEl.querySelectorAll('[data-claim-raid-ms]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msId = btn.dataset.claimRaidMs;
+      const ms = RAID_EVENT_MILESTONES.find((m) => m.id === msId);
+      if (!ms || state.claimedRaidMilestones.includes(msId)) return;
+      if ((state.raidEventPoints || 0) < ms.points) return;
+      state.claimedRaidMilestones.push(msId);
+      const res = claimRewardBundle(state, ms.rewards);
+      sfx.victory();
+      showToast(`Claimed ${ms.title}! ${res.summary}`);
+      render();
+    });
+  });
 
-  // Coliseum & Deck-Style Simulator
+  // Coliseum Ladder & Deck-Style Simulator
   rootEl.querySelectorAll('[data-pvp-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       uiState.pvpMode = btn.dataset.pvpMode;
       render();
     });
   });
-  rootEl.querySelectorAll('[data-pvp-challenge]').forEach((btn) => {
-    btn.addEventListener('click', () => startRankedPvp(Number(btn.dataset.pvpChallenge)));
+  rootEl.querySelectorAll('[data-coliseum-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.coliseumLeagueFilter = btn.dataset.coliseumFilter;
+      sfx.step();
+      render();
+    });
+  });
+  rootEl.querySelector('#btn-scout-rivals')?.addEventListener('click', () => {
+    uiState.rivalScoutSeed = (uiState.rivalScoutSeed || 0) + 1;
+    sfx.step();
+    render();
+  });
+  rootEl.querySelectorAll('[data-claim-league-chest]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chestId = btn.dataset.claimLeagueChest;
+      const lg = COLISEUM_LEAGUES.find((l) => l.promotionChest.id === chestId);
+      if (!lg || state.claimedLeagueChests.includes(chestId)) return;
+      if ((state.trophies || 0) < lg.promotionChest.claimAtTrophies) return;
+      state.claimedLeagueChests.push(chestId);
+      const res = claimRewardBundle(state, lg.promotionChest.rewards);
+      sfx.victory();
+      showToast(`Opened ${lg.promotionChest.name}! ${res.summary}`);
+      render();
+    });
+  });
+  rootEl.querySelectorAll('[data-duel-rival]').forEach((btn) => {
+    btn.addEventListener('click', () => startColiseumDuel(btn.dataset.duelRival));
   });
   rootEl.querySelectorAll('[data-open-sim-picker]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1538,11 +1973,12 @@ function handleCapture(useGolden) {
 
 function startRaidBattle(raidId, allOut) {
   const cost = allOut ? 5 : 2;
-  if (state.energy < cost) return showToast(`Need ${cost} Energy. Tap the Heal button at top-right!`);
+  if (state.energy < cost) return showToast(`Need ${cost} Energy. Tap the HEAL button at top-right!`);
   state.energy -= cost;
   healAllFamiliars(state);
 
-  const raidDef = RAID_BOSSES.find((r) => r.id === raidId);
+  const raidIdx = RAID_BOSSES.findIndex((r) => r.id === raidId);
+  const raidDef = RAID_BOSSES[raidIdx];
   const prog = state.raids[raidId];
   const bossUnit = buildRaidBossUnit(raidDef, prog.currentHp);
   const playerUnits = getBrigadeInstances(state).map((f) => (f ? toBattleUnit(f) : null));
@@ -1566,7 +2002,12 @@ function startRaidBattle(raidId, allOut) {
       prog.currentHp = remHp;
       grantPartyXp(state, Math.max(300, Math.round(res.totalPlayerDamage / 45)));
 
+      const dmgPts = Math.max(150, Math.round(res.totalPlayerDamage / 80));
+      let killPts = 0;
+
       if (remHp <= 0) {
+        killPts = 1000 + Math.max(0, raidIdx) * 1000;
+        state.raidEventPoints = (state.raidEventPoints || 0) + dmgPts + killPts;
         prog.clears += 1;
         prog.currentHp = raidDef.maxHp;
         state.gold += raidDef.rewards.gold;
@@ -1577,41 +2018,49 @@ function startRaidBattle(raidId, allOut) {
         }
         const drop = createFamiliarInstance(raidDef.rewards.dropId, { level: 1, stars: 1 });
         state.roster.push(drop);
-        showToast(`BOSS SLAIN! Mythic ${getDisplayName(drop)} + ${raidDef.rewards.bloodCoins} Coins!`);
+        showToast(`BOSS SLAIN! +${(dmgPts + killPts).toLocaleString()} Event Pts · Mythic ${getDisplayName(drop)}!`);
       } else {
-        showToast(`Dealt ${res.totalPlayerDamage.toLocaleString()} dmg! (${remHp.toLocaleString()} HP left)`);
+        state.raidEventPoints = (state.raidEventPoints || 0) + dmgPts;
+        showToast(`Dealt ${res.totalPlayerDamage.toLocaleString()} dmg · +${dmgPts.toLocaleString()} Event Pts!`);
       }
       saveGame(state);
     }
   );
 }
 
-function startRankedPvp(rankIdx) {
-  const rank = PVP_RANKS[rankIdx];
+function startColiseumDuel(rivalId) {
+  const rival = COLISEUM_RIVALS.find((r) => r.id === rivalId);
+  if (!rival) return;
+  const lg = COLISEUM_LEAGUES[rival.leagueIdx] || COLISEUM_LEAGUES[0];
   healAllFamiliars(state);
+
   launchBattle(
     {
       playerUnits: getBrigadeInstances(state).map((f) => (f ? toBattleUnit(f) : null)),
       playerFormationId: state.formationId,
-      enemyUnits: buildPvpRivalBrigade(rank),
-      enemyFormationId: rank.formation,
-      bg: rank.bg,
-      title: `Coliseum — vs ${rank.enemyName}`,
+      enemyUnits: buildPvpRivalBrigade(rival),
+      enemyFormationId: rival.formation,
+      bg: lg.bg,
+      title: `Coliseum — vs ${rival.playerName}`,
       titleBonus: getTitleBonus(state),
     },
     (res) => {
       if (res.winner === 'player') {
-        state.pvpWins += 1;
-        state.bloodCoins += rank.rewardCoins;
-        state.gold += rank.rewardGold;
-        if (rankIdx === state.pvpRankIdx && state.pvpRankIdx < PVP_RANKS.length - 1) {
-          state.pvpRankIdx += 1;
-          showToast(`RANK UP! ${PVP_RANKS[state.pvpRankIdx].title}!`);
+        const oldLeague = getLeagueForTrophies(state.trophies || 0);
+        state.pvpWins = (state.pvpWins || 0) + 1;
+        state.trophies = (state.trophies || 0) + rival.winTrophies;
+        state.bloodCoins += rival.rewardCoins;
+        state.gold += rival.rewardGold;
+        const newLeague = getLeagueForTrophies(state.trophies);
+        state.pvpRankIdx = newLeague.leagueIdx;
+        if (newLeague.leagueIdx > oldLeague.leagueIdx) {
+          sfx.victory();
+          showToast(`PROMOTED TO ${newLeague.name.toUpperCase()}! +${rival.winTrophies} BP & New Chest!`);
         } else {
-          showToast(`Coliseum Victory! +${rank.rewardCoins} Blood Coins!`);
+          showToast(`Coliseum Victory! +${rival.winTrophies} BP · +${rival.rewardCoins} Blood Coins!`);
         }
       } else {
-        showToast('Defeated in the Coliseum! Upgrade your Brigade or Formation.');
+        showToast(`Defeated by ${rival.playerName}! Upgrade your Brigade or switch Formation.`);
       }
       saveGame(state);
     }
