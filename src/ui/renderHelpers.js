@@ -38,30 +38,29 @@ export function renderFamiliarTile(inst, { selected = false, inBrigade = false, 
   const stars = tpl.isWarlord ? 'WARLORD' : `${'★'.repeat(inst.stars)}${'☆'.repeat(Math.max(0, tpl.maxStars - inst.stars))}`;
   const peBadge =
     inst.isPE === true
-      ? `<span class="rarity-badge" style="color:#86efac;background:#14331d;border:1px solid #22c55e66">PE</span>`
+      ? `<span class="ft-pe is-pe">PE</span>`
       : inst.isPE === false
-      ? `<span class="rarity-badge" style="color:#fca5a5;background:#3a1619">NPE</span>`
+      ? `<span class="ft-pe is-npe">NPE</span>`
       : '';
+  const starHtml = tpl.isWarlord
+    ? `<span class="ft-wl">WARLORD</span>`
+    : Array.from({ length: tpl.maxStars || 1 }, (_, i) => `<i class="${i < inst.stars ? 'lit' : ''}">★</i>`).join('');
 
   return `
-    <div class="fam-tile ${selected ? 'selected' : ''} ${inBrigade ? 'in-brigade' : ''}" data-fam-uid="${inst.uid}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-        ${renderRarityBadge(rar)}
-        <span style="font-size:10.5px;color:${rarMeta.color};font-weight:700">${stars}</span>
-      </div>
+    <div class="fam-tile ft-${rar} ${selected ? 'selected' : ''} ${inBrigade ? 'in-brigade' : ''}" data-fam-uid="${inst.uid}" style="--ft-c:${rarMeta.color}">
+      <span class="ft-seal" title="${rarMeta.label}">${rarMeta.short || rarMeta.label[0]}</span>
+      ${peBadge}
       <div class="fam-card-art">
         <img src="${tpl.img}" alt="${tpl.name}" loading="lazy" />
       </div>
-      <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${getDisplayName(inst)}">
-        ${getDisplayName(inst)}
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)">
-        <span>Lv.${inst.level}/${maxLv} · Sk.${inst.skillLevel}</span>
-        ${peBadge}
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
-        <span class="text-gold">PWR ${pwr.toLocaleString()}</span>
-        ${extraTag}
+      <div class="ft-stars">${starHtml}</div>
+      <div class="ft-plate">
+        <div class="ft-name" title="${getDisplayName(inst)}">${getDisplayName(inst)}</div>
+        <div class="ft-meta">
+          <span>Lv <b>${inst.level}</b>/${maxLv}</span>
+          <span class="ft-pwr">${pwr.toLocaleString()}</span>
+        </div>
+        ${extraTag ? `<div class="ft-extra">${extraTag}</div>` : ''}
       </div>
     </div>
   `;

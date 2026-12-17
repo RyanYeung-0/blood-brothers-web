@@ -1,6 +1,7 @@
 import './styles/main.css';
 import './styles/design-system.css';
 import './styles/screens.css';
+import './styles/bb-classic.css';
 import { WARLORDS, FAMILIARS, ALL_TEMPLATES, TEMPLATE_BY_ID, RARITY_META, RARITY_ORDER } from './data/roster.js';
 import { FORMATIONS, FORMATIONS_BY_ID, ROW_INFO } from './data/formations.js';
 import { SKILLS, WARLORD_SKILLS_BY_CATEGORY } from './data/skills.js';
@@ -418,6 +419,7 @@ function renderMenuHub() {
   const tiles = [
     {
       id: 'brigade',
+      feature: './art/familiars/spartacus_rebel_gladiator_ii.webp',
       label: 'Brigade & Formations',
       img: './art/ui/bbmenu_armory.webp',
       badge: `${state.brigade.filter(Boolean).length}/5 READY`,
@@ -425,6 +427,7 @@ function renderMenuHub() {
     },
     {
       id: 'pacts',
+      feature: './art/familiars/princeps_angel_of_doom_ii.webp',
       label: 'Pact Summon',
       img: './art/ui/chest.webp',
       badge: freeDraws > 0 ? `FREE! ×${freeDraws}` : `${state.pactMarks} MK · ${state.bloodCoins} BC`,
@@ -432,6 +435,7 @@ function renderMenuHub() {
     },
     {
       id: 'evolution',
+      feature: './art/familiars/sigiled_skeleton_axeman_ii.webp',
       label: 'Evolution',
       img: './art/ui/bbmenu_evolution.webp',
       badge: evoPairs > 0 ? `${evoPairs} READY!` : 'SPAWN + SEED',
@@ -439,6 +443,7 @@ function renderMenuHub() {
     },
     {
       id: 'blood_brothers',
+      feature: './art/familiars/anubis_keeper_of_the_dead_ii.webp',
       label: 'Blood Brothers',
       img: './art/ui/bbmenu_bloodbrothers.webp',
       badge: `${(state.shades || 0) + (state.sanguineShades || 0)} SHADES`,
@@ -446,6 +451,7 @@ function renderMenuHub() {
     },
     {
       id: 'empower',
+      feature: './art/familiars/freyja_earth_goddess_ii.webp',
       label: 'Empower',
       img: './art/ui/bbmenu_empower.webp',
       badge: `${totalCrystals} CRYSTALS`,
@@ -453,6 +459,7 @@ function renderMenuHub() {
     },
     {
       id: 'train',
+      feature: './art/familiars/thor_god_of_lightning_ii.webp',
       label: 'Merge XP',
       img: './art/ui/bbmenu_mergexp.webp',
       badge: 'MAX FOR PE',
@@ -460,6 +467,7 @@ function renderMenuHub() {
     },
     {
       id: 'skills',
+      feature: './art/familiars/ortlinde_silent_valkyrie_ii.webp',
       label: 'Warlord Skills',
       img: './art/ui/bbmenu_addskill.webp',
       badge: '3 MEDALLIONS',
@@ -468,7 +476,8 @@ function renderMenuHub() {
     {
       id: 'camp',
       label: 'Warlord Lore & Camp',
-      img: wlTpl.img,
+      img: './art/ui/bbmenu_armory.webp',
+      feature: wlTpl.img,
       badge: `LV.${wl.level} ${wlTpl.shortName}`,
       cls: 'tile-warlord-portrait',
     },
@@ -479,12 +488,13 @@ function renderMenuHub() {
       ${tiles
         .map(
           (t) => `
-          <button class="hub-icon-tile ${t.cls}" data-menu-tile="${t.id}">
-            <span class="hub-tile-badge ${t.id === 'pacts' && freeDraws > 0 ? 'badge-free' : ''}">${t.badge}</span>
-            <div class="hub-tile-art">
-              <img src="${t.img}" alt="${t.label}" />
+          <button class="hub-icon-tile hub-banner hb-${t.id} ${t.cls}" data-menu-tile="${t.id}">
+            ${t.feature ? `<img class="hub-feature" src="${t.feature}" alt="" loading="lazy" />` : ''}
+            <div class="hub-tile-art"><img src="${t.img}" alt="" /></div>
+            <div class="hub-banner-text">
+              <span class="hub-tile-label">${t.label}</span>
+              <span class="hub-tile-badge ${t.id === 'pacts' && freeDraws > 0 ? 'badge-free' : ''}">${t.badge}</span>
             </div>
-            <span class="hub-tile-label">${t.label}</span>
           </button>`
         )
         .join('')}
@@ -620,82 +630,94 @@ function renderBrigadeTab() {
 
 function renderPactsTab() {
   const freeDraws = state.freePactDraws || 0;
+  const F = (n) => `./art/familiars/${n}.webp`;
+  const silverAvail = Math.floor(state.gold / 700);
+  const goldAvail = state.pactMarks || 0;
+  const bloodAvail = Math.floor((state.bloodCoins || 0) / 15);
+  const row = ({ cls, crest, title, sub, avail, odds, art, btns }) => `
+    <div class="pact-banner ${cls}">
+      <div class="pact-banner-art">${art.map((n, i) => `<img src="${F(n)}" class="pa-${i}" alt="" loading="lazy" />`).join('')}</div>
+      <div class="pact-banner-crest">${crest}</div>
+      <div class="pact-banner-main">
+        <div class="pact-banner-title">${title}</div>
+        <div class="pact-banner-sub">${sub}</div>
+        <div class="pact-banner-odds">${odds.map(([k, v, c]) => `<span class="pact-odd ${c || ''}"><b>${k}</b>${v}</span>`).join('')}</div>
+      </div>
+      <div class="pact-banner-side">
+        <div class="pact-banner-avail"><span>Available</span><b>${avail}</b></div>
+        <div class="pact-banner-btns">${btns}</div>
+      </div>
+    </div>`;
   return `
-    <div style="display:grid;gap:14px">
+    <div class="pact-shrine">
       ${
         freeDraws > 0
-          ? `<div class="free-pact-banner">
-               <div class="free-pact-left">
-                 <img src="./art/ui/chest.webp" class="free-pact-chest" alt="" />
-                 <div>
-                   <span class="rarity-badge" style="background:#ffe08a;color:#2b1104">WARLORD'S BLOOD GIFT</span>
-                   <h3 class="free-pact-title">FREE BLOOD PACT SUMMON</h3>
-                   <div class="free-pact-odds">Guaranteed EPIC · 32% LEGENDARY · 10% MYTHIC!</div>
-                 </div>
-               </div>
-               <button class="gbtn gbtn-gold gbtn-lg free-pact-cta" data-draw-free-pact="1">
-                 ${icon('sparkles')} FREE BLOOD PACT (${freeDraws} LEFT)
-               </button>
-             </div>`
+          ? row({
+              cls: 'pb-limited',
+              crest: `<img src="./art/ui/chest.webp" alt="" />`,
+              title: 'Tomb of Heroes',
+              sub: 'Warlord\'s Blood Gift · Guaranteed Epic',
+              avail: freeDraws,
+              odds: [['EP', ' 58%'], ['L', ' 32%', 'is-l'], ['M', ' 10%', 'is-m']],
+              art: ['princeps_angel_of_doom_ii', 'achilles_fallen_hero_ii', 'tiamat_mother_of_dragons_ii'],
+              btns: `<button class="bb-pill bb-pill--gold" data-draw-free-pact="1">FREE DRAW</button>`,
+            }).replace('<div class="pact-banner ', '<div data-limited="LIMITED" class="pact-banner ')
           : ''
       }
+      ${row({
+        cls: 'pb-blood',
+        crest: `<span class="pact-crest-sigil">${icon('blood')}</span>`,
+        title: 'Blood Pact',
+        sub: 'Crimson Covenant · 15 Blood Coins',
+        avail: bloodAvail,
+        odds: [['EP', ' 58%'], ['L', ' 32%', 'is-l'], ['M', ' 10%', 'is-m']],
+        art: ['ares_god_of_ruin_ii', 'moloch_soul_reaper_ii', 'nergal_abyssal_overseer_ii'],
+        btns: `<button class="bb-pill" data-draw-pact="blood:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="blood:3">3×</button>`,
+      })}
+      ${row({
+        cls: 'pb-gold',
+        crest: `<span class="pact-crest-sigil">${icon('crown')}</span>`,
+        title: 'Gold Pact',
+        sub: 'Pact of Dawn · 1 Pact Mark',
+        avail: goldAvail,
+        odds: [['UC', ' 26%'], ['R', ' 44%'], ['EP', ' 24%'], ['L', ' 6%', 'is-l']],
+        art: ['fafnir_fireclad_dragon_ii', 'danniel_golden_paladin_ii', 'sekhmet_aflame_ii'],
+        btns: `<button class="bb-pill" data-draw-pact="gold:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="gold:5">5×</button>`,
+      })}
+      ${row({
+        cls: 'pb-silver',
+        crest: `<span class="pact-crest-sigil">${icon('shield')}</span>`,
+        title: 'Silver Pact',
+        sub: 'Pact of Iron · 700 Gold',
+        avail: silverAvail,
+        odds: [['C', ' 54%'], ['UC', ' 31%'], ['R', ' 13%'], ['EP', ' 2%']],
+        art: ['infested_minotaur_ii', 'gargoyle_gatekeeper_ii', 'rustom_zombie_ape_ii'],
+        btns: `<button class="bb-pill" data-draw-pact="silver:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="silver:5">5×</button>`,
+      })}
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span class="hud-stat-chip"><img src="./art/ui/icon_gold.webp" class="mini-wiki-ico" alt="" /> ${state.gold.toLocaleString()} GOLD</span>
-        <span class="hud-stat-chip" style="border-color:#9b773c">${icon('crown', 'svg-ico-sm')} ${state.pactMarks} PACT MARKS</span>
-        <span class="hud-stat-chip" style="border-color:#a6262e">${icon('blood', 'svg-ico-sm')} ${state.bloodCoins} BLOOD COINS</span>
-      </div>
-
-      <div class="pact-cards">
-        <div class="pact-card">
-          <div>
-            <span class="rarity-badge" style="background:#2b3038;color:#dbe4f0">SILVER PACT</span>
-            <h3 style="margin:8px 0 4px;font-family:var(--font-display);font-size:16px">Pact of Iron</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">
-              <span class="meta-chip">C 54%</span><span class="meta-chip">UC 31%</span><span class="meta-chip">R 13%</span><span class="meta-chip">EP 2%</span>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button class="gbtn gbtn-iron" style="flex:1" data-draw-pact="silver:1">1× (700G)</button>
-            <button class="gbtn gbtn-gold" style="flex:1" data-draw-pact="silver:5">5× (3.5K)</button>
-          </div>
+      <div class="pact-merchant">
+        <img src="${F('goblin_king_ii')}" class="pact-merchant-npc" alt="Gruk the Coffin-Monger" />
+        <div class="pact-merchant-bubble">
+          <b>Gruk the Coffin-Monger</b>
+          ${
+            state.pactMarks > 0 || freeDraws > 0
+              ? 'Lookin\' for a coffin? I happen to have one that fits you <i>just right</i>.'
+              : 'No marks, no coffins. Clear stages and raids, then come back to Gruk.'
+          }
         </div>
-
-        <div class="pact-card">
-          <div>
-            <span class="rarity-badge" style="background:#423010;color:var(--gold-bright)">GOLD PACT</span>
-            <h3 style="margin:8px 0 4px;font-family:var(--font-display);font-size:16px;color:var(--gold-bright)">Pact of Dawn</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">
-              <span class="meta-chip">UC 26%</span><span class="meta-chip">R 44%</span><span class="meta-chip">EP 24%</span><span class="meta-chip reward">L 6%</span>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button class="gbtn gbtn-iron" style="flex:1" data-draw-pact="gold:1">1× (1 MK)</button>
-            <button class="gbtn gbtn-gold" style="flex:1" data-draw-pact="gold:5">5× (5 MK)</button>
-          </div>
-        </div>
-
-        <div class="pact-card pact-blood">
-          <div>
-            <span class="rarity-badge" style="background:#63141a;color:#ffb4b8">BLOOD PACT</span>
-            <h3 style="margin:8px 0 4px;font-family:var(--font-display);font-size:16px;color:var(--crimson-bright)">Crimson Covenant</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">
-              <span class="meta-chip">EP 58%</span><span class="meta-chip reward">L 32%</span><span class="meta-chip" style="border-color:#eb434a;color:#ff9499">MYTHIC 10%</span>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button class="gbtn gbtn-crimson" style="flex:1" data-draw-pact="blood:1">1× (15 BC)</button>
-            <button class="gbtn gbtn-gold" style="flex:1" data-draw-pact="blood:3">3× (45 BC)</button>
-          </div>
+        <div class="pact-purse">
+          <div><img src="./art/ui/icon_gold.webp" alt="" /><span>Gold</span><b>${state.gold.toLocaleString()}</b></div>
+          <div>${icon('crown', 'svg-ico-sm')}<span>Pact Marks</span><b>${state.pactMarks}</b></div>
+          <div>${icon('blood', 'svg-ico-sm')}<span>Blood Coins</span><b>${state.bloodCoins}</b></div>
         </div>
       </div>
 
       ${
         uiState.pactReveal
-          ? `<div class="panel panel-ornate">
-               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                 <span class="game-headline">RECENTLY SUMMONED (${uiState.pactReveal.length})</span>
-                 <button class="gbtn gbtn-iron gbtn-sm" id="btn-clear-reveal">DISMISS</button>
+          ? `<div class="pact-recent">
+               <div class="pact-recent-head">
+                 <span class="ds-plate">Recently Summoned · ${uiState.pactReveal.length}</span>
+                 <button class="bb-pill bb-pill--dark" id="btn-clear-reveal">DISMISS</button>
                </div>
                <div class="vault-grid">${uiState.pactReveal.map((inst) => renderFamiliarTile(inst)).join('')}</div>
              </div>`
@@ -1042,12 +1064,14 @@ function render() {
     sheetHtml = `
       <div class="sheet-backdrop" id="sheet-backdrop">
         <div class="sheet-window">
-          <div class="sheet-header">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0">
-              ${showMenuBack ? `<button class="gbtn gbtn-iron gbtn-sm" id="btn-menu-back">${icon('arrowLeft', 'svg-ico-sm')} MENU</button>` : ''}
-              <h2 class="sheet-title">${sheetTitles[uiState.sheet]}</h2>
-            </div>
-            <button class="gbtn gbtn-gold gbtn-sm" id="btn-close-sheet">${icon('close', 'svg-ico-sm')} MAP</button>
+          <div class="sheet-header bb-banner">
+            ${
+              showMenuBack
+                ? `<button class="bb-sq-btn" id="btn-menu-back" title="Back to menu">${icon('arrowLeft', 'svg-ico-sm')}</button>`
+                : `<button class="bb-sq-btn" data-close-sheet-home="1" title="Return to map">${icon('home', 'svg-ico-sm')}</button>`
+            }
+            <h2 class="sheet-title">${sheetTitles[uiState.sheet]}</h2>
+            <button class="bb-x-btn" id="btn-close-sheet" title="Close" aria-label="Close"></button>
           </div>
           <div class="sheet-body" id="sheet-body">${body}</div>
         </div>
@@ -1430,11 +1454,11 @@ function bindEvents() {
     if (sb) sb.scrollTop = 0;
   });
 
-  rootEl.querySelector('#btn-close-sheet')?.addEventListener('click', () => {
+  rootEl.querySelectorAll('#btn-close-sheet, [data-close-sheet-home]').forEach((b) => b.addEventListener('click', () => {
     uiState.sheet = null;
     uiState.selectedBrigadeSlot = null;
     render();
-  });
+  }));
   rootEl.querySelector('#sheet-backdrop')?.addEventListener('click', (e) => {
     if (e.target.id === 'sheet-backdrop') {
       uiState.sheet = null;
