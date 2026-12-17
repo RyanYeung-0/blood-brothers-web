@@ -4,9 +4,9 @@ export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 
 
 export const RARITY_META = {
   common:    { label: 'Common',    short: 'C',  maxLv: 30, color: '#9ca3af', bg: '#262930', skillXp: 9,    sellGold: 180,  captureBase: 0.65 },
-  uncommon:  { label: 'Uncommon',  short: 'UC', maxLv: 40, color: '#5fb878', bg: '#1b2c22', skillXp: 45,   sellGold: 420,  captureBase: 0.48 },
-  rare:      { label: 'Rare',      short: 'R',  maxLv: 70, color: '#4f9be8', bg: '#172638', skillXp: 90,   sellGold: 950,  captureBase: 0.34 },
-  epic:      { label: 'Epic',      short: 'EP', maxLv: 99, color: '#d97736', bg: '#322015', skillXp: 1000, sellGold: 2400, captureBase: 0.22 },
+  uncommon:  { label: 'Uncommon',  short: 'UC', maxLv: 40, color: '#4ade80', bg: '#162d20', skillXp: 45,   sellGold: 420,  captureBase: 0.48 },
+  rare:      { label: 'Rare',      short: 'R',  maxLv: 70, color: '#60a5fa', bg: '#16283e', skillXp: 90,   sellGold: 950,  captureBase: 0.34 },
+  epic:      { label: 'Epic',      short: 'EP', maxLv: 99, color: '#a855f7', bg: '#2a163b', skillXp: 1000, sellGold: 2400, captureBase: 0.22 },
   legendary: { label: 'Legendary', short: 'L',  maxLv: 99, color: '#e5b94c', bg: '#352a12', skillXp: 1800, sellGold: 5500, captureBase: 0.14 },
   mythic:    { label: 'Mythic',    short: 'M',  maxLv: 99, color: '#e04248', bg: '#381417', skillXp: 3000, sellGold: 9900, captureBase: 0.08 },
   warlord:   { label: 'Warlord',   short: 'WL', maxLv: 99, color: '#f3d27a', bg: '#3a2315', skillXp: 0,    sellGold: 0,    captureBase: 0 },

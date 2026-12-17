@@ -1,6 +1,5 @@
-// Modern Visual Blood Brothers Rituals View
-// Uses authentic Blood Brothers Wiki menu emblems (Evolution, Blood Brothers, Empower, Merge XP),
-// tactile pedestal slots, real Crystal icons, and zero HTML <select> boxes!
+// Blood Brothers Rituals View — Evolution, Blood Brothers, Empower, Merge XP
+// Built on unified parchment + gold-trim + icon-first design tokens (UI-16..UI-19)
 
 import { TEMPLATE_BY_ID, RARITY_META } from '../data/roster.js';
 import { SKILLS, getEffectiveProcRate } from '../data/skills.js';
@@ -13,24 +12,26 @@ import {
   previewEvolution,
   skillXpNeededForLevel,
 } from '../engine/state.js';
-import { renderFamiliarTile, renderRarityBadge } from './renderHelpers.js';
+import { icon } from './icons.js';
+import { renderFamiliarTile } from './renderHelpers.js';
 
 export function renderRitualsView(state, uiState) {
   const mode = uiState.ritualMode || 'evolution';
-  const navCards = [
-    ['evolution', 'Evolution', './art/ui/bbmenu_evolution.webp'],
-    ['blood_brothers', 'Blood Brothers', './art/ui/bbmenu_bloodbrothers.webp'],
-    ['empower', 'Empower', './art/ui/bbmenu_empower.webp'],
-    ['train', 'Merge XP', './art/ui/bbmenu_mergexp.webp'],
+  const navTabs = [
+    ['evolution', 'Evolve', 'sparkles'],
+    ['blood_brothers', 'Ritual', 'blood'],
+    ['empower', 'Empower', 'flame'],
+    ['train', 'Merge XP', 'xp'],
   ];
 
   const subtabs = `
-    <div class="ritual-emblem-bar">
-      ${navCards
+    <div class="ritual-tabs-bar" role="tablist">
+      ${navTabs
         .map(
-          ([id, lbl, img]) => `
-          <button class="ritual-emblem-btn ${mode === id ? 'active' : ''}" data-ritual-mode="${id}">
-            <img src="${img}" alt="${lbl}" />
+          ([id, lbl, ico]) => `
+          <button class="ritual-tab-btn ${mode === id ? 'active' : ''}" data-ritual-mode="${id}" role="tab" aria-selected="${mode === id}">
+            <span class="ritual-tab-ico">${icon(ico, 'svg-ico-sm')}</span>
+            <span class="ritual-tab-lbl">${lbl}</span>
           </button>`
         )
         .join('')}
@@ -48,7 +49,10 @@ function evoCard(inst, { label, ghost = false, empty = '', clearId = '' } = {}) 
     return `
       <div class="evo-slot">
         <span class="ds-label">${label}</span>
-        <div class="ds-card evo-card-empty"><div class="evo-empty-sigil">+</div><div class="ds-card__name">${empty}</div></div>
+        <div class="evo-pedestal-empty">
+          <div class="evo-pedestal-silhouette">${icon('sparkles')}</div>
+          <div class="evo-pedestal-cap">${empty}</div>
+        </div>
       </div>`;
   }
   const tpl = TEMPLATE_BY_ID[inst.templateId];
@@ -59,13 +63,13 @@ function evoCard(inst, { label, ghost = false, empty = '', clearId = '' } = {}) 
     <div class="evo-slot">
       <span class="ds-label">${label}</span>
       <div class="ds-card ds-r-${rar} ${ghost ? 'evo-card-result' : ''}">
-        <div class="ds-card__ribbon">${rar.toUpperCase()}</div>
+        <div class="ds-card__ribbon">${RARITY_META[rar]?.short || rar.toUpperCase()}</div>
         <div class="ds-card__art"><img src="${tpl.img}" alt="" /></div>
         <div class="ds-card__name">${getDisplayName(inst)}</div>
         <div class="ds-card__stars">${'★'.repeat(inst.stars)}<span style="opacity:.3">${'★'.repeat(Math.max(0, tpl.maxStars - inst.stars))}</span></div>
-        <div class="evo-card-lv ${isMax ? 'is-max' : ''}">${isMax ? 'MAX LV' : `LV.${inst.level}/${maxLv}`}</div>
+        <div class="evo-card-lv ${isMax ? 'is-max' : ''}">${isMax ? 'MAX' : `Lv ${inst.level}/${maxLv}`}</div>
       </div>
-      ${clearId ? `<button class="ds-btn ds-btn--iron ds-btn--sm" id="${clearId}">CHANGE</button>` : ''}
+      ${clearId ? `<button class="gbtn gbtn-iron gbtn-sm" id="${clearId}">Swap</button>` : ''}
     </div>`;
 }
 
@@ -91,7 +95,6 @@ function renderEvolutionTab(state, uiState) {
   const focusTpl = spawn ? TEMPLATE_BY_ID[spawn.templateId] : null;
   const evoThreshold = focusTpl ? (focusTpl.maxStars === 2 ? 2 : 3) : 3;
 
-  // Evolution path 1★ → max★
   const pathHtml = focusTpl
     ? `
       <div class="evo-path">
@@ -104,14 +107,13 @@ function renderEvolutionTab(state, uiState) {
                 <div class="ds-medallion"><img src="${focusTpl.img}" alt="" /></div>
                 <span class="evo-path-stars">${'★'.repeat(st)}</span>
                 <span class="evo-path-name">${getDisplayName({ templateId: focusTpl.id, stars: st })}</span>
-                ${st === evoThreshold && focusTpl.evolvedSkills ? '<span class="evo-path-skill">NEW SKILL</span>' : ''}
+                ${st === evoThreshold && focusTpl.evolvedSkills ? '<span class="evo-path-skill">+Skill</span>' : ''}
               </div>`;
           })
           .join('<i class="evo-path-link"></i>')}
       </div>`
     : '';
 
-  // Authentic PE tracker: 8 max-level 1★ copies = 100% Perfect Evolution
   const copies = focusTpl ? state.roster.filter((f) => f.templateId === focusTpl.id) : [];
   const maxCopies = copies.filter((f) => f.level >= getMaxLevelForInstance(f)).length;
   const peSlots = Math.min(8, focusTpl ? 2 ** (focusTpl.maxStars - 1) : 8);
@@ -119,8 +121,8 @@ function renderEvolutionTab(state, uiState) {
     ? `
       <div class="evo-pe ds-frame">
         <div class="evo-pe-head">
-          <span class="ds-label">Perfect Evo Path</span>
-          <span class="ds-chip">${Math.min(copies.length, peSlots)} / ${peSlots} copies · ${maxCopies} max lv</span>
+          <span class="ds-label">Perfect Evo</span>
+          <span class="ds-chip">${Math.min(copies.length, peSlots)}/${peSlots} · ${maxCopies} Max</span>
         </div>
         <div class="evo-pe-slots">
           ${Array.from({ length: peSlots }, (_, i) => {
@@ -129,24 +131,24 @@ function renderEvolutionTab(state, uiState) {
             return `<div class="evo-pe-slot is-${cls}">${f ? `<img src="${focusTpl.img}" alt="" />` : ''}</div>`;
           }).join('')}
         </div>
-        <p class="evo-pe-tip">Use <b>max-level</b> seeds to pass on <b>10%</b> of their stats (5% otherwise). ${peSlots} max-level 1★ copies give a <b>100% PE</b>.</p>
       </div>`
     : '';
 
+  const statIcons = { hp: 'heart', atk: 'sword', def: 'shield', wis: 'sparkles', agi: 'bolt' };
   const statsHtml = preview
     ? `
-      <div class="evo-stats ds-frame">
+      <div class="evo-stat-chips">
         ${['hp', 'atk', 'def', 'wis', 'agi']
           .map((k) => {
             const a = preview.beforeStats[k];
             const b = preview.nextStats[k];
-            const mx = Math.max(b, 1);
+            const delta = b - a;
             return `
-              <div class="evo-stat-row">
-                <span class="evo-stat-k">${k.toUpperCase()}</span>
-                <div class="evo-stat-bar"><i class="after" style="width:${(b / mx) * 100}%"></i><i class="before" style="width:${(a / mx) * 100}%"></i></div>
-                <span class="evo-stat-v">${b.toLocaleString()}</span>
-                <span class="evo-stat-d">+${(b - a).toLocaleString()}</span>
+              <div class="evo-stat-chip">
+                <span class="evo-sc-ico">${icon(statIcons[k], 'svg-ico-sm')}</span>
+                <span class="evo-sc-lbl">${k.toUpperCase()}</span>
+                <strong class="evo-sc-val">${b.toLocaleString()}</strong>
+                <span class="evo-sc-delta">+${delta.toLocaleString()}</span>
               </div>`;
           })
           .join('')}
@@ -157,33 +159,36 @@ function renderEvolutionTab(state, uiState) {
     <div class="evo-altar">
       <div class="evo-circle" style="background-image:url(./art/ui/circle_blue.webp)"></div>
       <div class="evo-row">
-        ${evoCard(spawn, { label: 'Spawn', empty: 'Pick the familiar to evolve', clearId: spawn ? 'btn-clear-spawn' : '' })}
+        ${evoCard(spawn, { label: 'Spawn', empty: 'Tap below', clearId: spawn ? 'btn-clear-spawn' : '' })}
         <div class="evo-op">+</div>
-        ${evoCard(seed, { label: 'Seed', empty: spawn ? 'Pick a duplicate' : 'Waiting…', clearId: seed ? 'btn-clear-seed' : '' })}
-        <div class="evo-op evo-op--arrow">${preview ? '➜' : '?'}</div>
+        ${evoCard(seed, { label: 'Seed', empty: spawn ? 'Pick copy' : 'Waiting', clearId: seed ? 'btn-clear-seed' : '' })}
+        <div class="evo-op evo-op--arrow">➜</div>
         ${
           preview
             ? evoCard(preview.previewInst, { label: 'Result', ghost: true })
-            : `<div class="evo-slot"><span class="ds-label">Result</span><div class="ds-card evo-card-mystery"><div class="evo-empty-sigil">?</div><div class="ds-card__name">Evolved form</div></div></div>`
+            : `<div class="evo-slot"><span class="ds-label">Result</span><div class="evo-pedestal-empty is-result"><div class="evo-pedestal-silhouette">?</div><div class="evo-pedestal-cap">Evolved</div></div></div>`
         }
       </div>
+      ${statsHtml}
       <div class="evo-cta">
         ${
           preview
-            ? `<span class="evo-seal ${preview.isMaxSeed ? 'is-pe' : 'is-npe'}">${preview.isMaxSeed ? 'MAX SEED · 10% INHERIT' : 'SEED NOT MAX · 5% INHERIT'}</span>
-               ${preview.unlockedNewSkill ? '<span class="evo-seal is-skill">NEW SKILL UNLOCKS</span>' : ''}
-               <button class="ds-btn ds-btn--blood ds-btn--hero ds-btn--pulse" id="btn-do-evolve" ${state.gold < preview.cost ? 'disabled' : ''}>
-                 EVOLVE <span class="evo-cost"><img src="./art/ui/icon_gold.webp" alt="" /> ${preview.cost.toLocaleString()}</span>
+            ? `<div class="evo-seals">
+                 <span class="evo-seal ${preview.isMaxSeed ? 'is-pe' : 'is-npe'}">${preview.isMaxSeed ? '10% PE Inherit' : '5% Inherit'}</span>
+                 ${preview.unlockedNewSkill ? '<span class="evo-seal is-skill">New Skill</span>' : ''}
+               </div>
+               <button class="gbtn gbtn-gold gbtn-lg" id="btn-do-evolve" ${state.gold < preview.cost ? 'disabled' : ''}>
+                 EVOLVE · <img src="./art/ui/icon_gold.webp" class="mini-wiki-ico" alt="" /> ${preview.cost.toLocaleString()}
                </button>`
-            : `<span class="evo-hint">${spawn ? 'Now pick a duplicate as the Seed. It will be consumed.' : 'Combine two copies of the same familiar to evolve it into a stronger form.'}</span>`
+            : `<span class="evo-hint">${spawn ? 'Select a duplicate Seed below' : 'Select a Familiar with duplicates below'}</span>`
         }
       </div>
     </div>
 
     ${pathHtml}
-    <div class="evo-info-grid">${statsHtml}${peHtml}</div>
+    ${peHtml}
 
-    <div class="ds-plate evo-list-plate">${spawn ? 'Choose a Seed' : 'Ready to Evolve'}</div>
+    <div class="ds-plate evo-list-plate">${spawn ? 'Select Seed' : 'Ready to Evolve'}</div>
     <div class="vault-grid">
       ${
         (spawn ? eligibleSeeds : eligibleSpawns).length > 0
@@ -192,13 +197,13 @@ function renderEvolutionTab(state, uiState) {
                 renderFamiliarTile(f, {
                   selected: f.uid === uiState.evoSpawnUid || f.uid === uiState.evoSeedUid,
                   inBrigade: state.brigade.includes(f.uid),
-                  extraTag: `<span class="meta-chip">${spawn ? 'SEED' : `×${counts[f.templateId]}`}</span>`,
+                  extraTag: `<span class="meta-chip">${spawn ? 'Seed' : `×${counts[f.templateId]}`}</span>`,
                 })
               )
               .join('')
           : spawn && state.roster.some((f) => f.uid !== spawn.uid && f.templateId === spawn.templateId && state.brigade.includes(f.uid))
-            ? `<div class="ds-parchment empty-game-hint">A matching copy is in your active Brigade. Swap it out in Brigade &amp; Formations to use it as a Seed.</div>`
-            : `<div class="ds-parchment empty-game-hint">Capture duplicates on the map or draw Pacts to unlock Evolutions!</div>`
+            ? `<div class="ds-parchment empty-game-hint">Matching copy is in your active Brigade. Swap it out in Brigade first.</div>`
+            : `<div class="ds-parchment empty-game-hint">Capture duplicates on the map or draw Pacts to evolve.</div>`
       }
     </div>
   `;
@@ -223,57 +228,69 @@ function renderBloodBrothersTab(state, uiState) {
     .map((id) => SKILLS[id])
     .filter(Boolean);
   const needed = skillXpNeededForLevel(master.skillLevel);
+  const xpPct = Math.min(100, Math.round(((master.skillXp + previewXp) / Math.max(1, needed)) * 100));
+  const curPct = Math.min(100, Math.round((master.skillXp / Math.max(1, needed)) * 100));
   const sacCandidates = state.roster.filter(
     (f) => f.uid !== master.uid && f.uid !== state.warlordUid && !state.brigade.includes(f.uid)
   );
 
   return `
-    <div class="ritual-bb-layout">
-      <div class="altar-pedestal filled">
-        <span class="game-kicker">MASTER</span>
-        <img src="${masterTpl.img}" class="altar-fig" alt="" />
-        <div class="altar-name">${getDisplayName(master)}</div>
-        <div class="meta-chip is-pe-chip">SKILL LV.${master.skillLevel}/20 (${master.skillXp}/${needed})</div>
-        <div style="width:100%;display:grid;gap:4px;margin-top:4px">
-          ${masterSkills
-            .map((sk) => `<div class="skill-pill-mini"><span>${sk.name}</span><strong>${getEffectiveProcRate(sk, master.skillLevel)}%</strong></div>`)
-            .join('')}
+    <div class="ritual-scene-card">
+      <div class="ritual-hero-stage">
+        <img src="${masterTpl.img}" class="ritual-hero-fig" alt="${masterTpl.name}" />
+        <div class="ritual-hero-info">
+          <div class="ritual-hero-name">${getDisplayName(master)}</div>
+          <div class="ritual-skill-meter">
+            <span class="ritual-sk-lv">Skill Lv ${master.skillLevel}/20</span>
+            <div class="ritual-bar"><i class="bar-preview" style="width:${xpPct}%"></i><i class="bar-cur" style="width:${curPct}%"></i></div>
+            <span class="ritual-sk-xp">${master.skillXp}/${needed}${previewXp > 0 ? ` <b>+${previewXp}</b>` : ''}</span>
+          </div>
+          <div class="ritual-skill-chips">
+            ${masterSkills
+              .map((sk) => `<span class="ritual-sk-chip">${icon('sparkles', 'svg-ico-sm')} ${sk.name} <b>${getEffectiveProcRate(sk, master.skillLevel)}%</b></span>`)
+              .join('')}
+          </div>
         </div>
-        <button class="gbtn gbtn-iron gbtn-sm" id="btn-pick-bb-master" style="margin-top:6px">SWAP MASTER</button>
+        <button class="gbtn gbtn-iron gbtn-sm ritual-swap-btn" id="btn-pick-bb-master">Swap</button>
       </div>
 
-      <div class="bb-offerings-panel">
-        <div class="game-kicker">BLOOD OFFERINGS</div>
-        <div class="offering-row">
-          <div class="offering-chip">
-            <span>SHADE (+100)</span>
-            <strong>${useShades} / ${state.shades}</strong>
-            <div style="display:flex;gap:4px">
-              <button class="gbtn gbtn-iron gbtn-sm" id="btn-shade-minus">−</button>
-              <button class="gbtn gbtn-gold gbtn-sm" id="btn-shade-plus">+</button>
-            </div>
+      <div class="ritual-offer-grid">
+        <div class="ritual-offer-card">
+          <span class="offer-ico offer-shade">${icon('blood')}</span>
+          <div class="offer-meta">
+            <strong>Shade</strong>
+            <span>+100 XP · Bag ${state.shades}</span>
           </div>
-          <div class="offering-chip crimson">
-            <span>SANGUINE (+300)</span>
-            <strong>${useSang} / ${state.sanguineShades}</strong>
-            <div style="display:flex;gap:4px">
-              <button class="gbtn gbtn-iron gbtn-sm" id="btn-sang-minus">−</button>
-              <button class="gbtn gbtn-crimson gbtn-sm" id="btn-sang-plus">+</button>
-            </div>
+          <div class="offer-stepper">
+            <button class="gbtn gbtn-iron gbtn-sm" id="btn-shade-minus" ${useShades <= 0 ? 'disabled' : ''}>−</button>
+            <b>${useShades}</b>
+            <button class="gbtn gbtn-iron gbtn-sm" id="btn-shade-plus" ${useShades >= state.shades ? 'disabled' : ''}>+</button>
           </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px">
-          <span class="hud-badge gold">GAIN: +${previewXp.toLocaleString()} SKILL XP</span>
-          <div style="display:flex;gap:8px">
-            <button class="gbtn gbtn-iron" id="btn-bb-clear">CLEAR</button>
-            <button class="gbtn gbtn-crimson" id="btn-do-bb-ritual" ${previewXp <= 0 ? 'disabled' : ''}>PERFORM RITUAL!</button>
+        <div class="ritual-offer-card is-sanguine">
+          <span class="offer-ico offer-sang">${icon('flame')}</span>
+          <div class="offer-meta">
+            <strong>Sanguine</strong>
+            <span>+300 XP · Bag ${state.sanguineShades}</span>
+          </div>
+          <div class="offer-stepper">
+            <button class="gbtn gbtn-iron gbtn-sm" id="btn-sang-minus" ${useSang <= 0 ? 'disabled' : ''}>−</button>
+            <b>${useSang}</b>
+            <button class="gbtn gbtn-iron gbtn-sm" id="btn-sang-plus" ${useSang >= state.sanguineShades ? 'disabled' : ''}>+</button>
           </div>
         </div>
+      </div>
+
+      <div class="ritual-cta-bar">
+        <button class="gbtn gbtn-iron gbtn-sm" id="btn-bb-clear" ${previewXp <= 0 ? 'disabled' : ''}>Clear</button>
+        <button class="gbtn gbtn-gold" id="btn-do-bb-ritual" ${previewXp <= 0 ? 'disabled' : ''}>
+          RITUAL ${previewXp > 0 ? `· +${previewXp.toLocaleString()} XP` : ''}
+        </button>
       </div>
     </div>
 
-    <div class="game-section-label">TAP RESERVE FAMILIARS TO SACRIFICE</div>
+    <div class="ds-plate evo-list-plate">Sacrifice Reserves (${sacSet.size} Selected)</div>
     <div class="vault-grid">
       ${
         sacCandidates.length > 0
@@ -287,7 +304,7 @@ function renderBloodBrothersTab(state, uiState) {
                 });
               })
               .join('')
-          : `<div class="empty-game-hint">Use Shades above or summon more familiars in the Pact Shrine!</div>`
+          : `<div class="ds-parchment empty-game-hint">Use Shades above or summon reserves in Pact Shrine.</div>`
       }
     </div>
   `;
@@ -296,35 +313,66 @@ function renderBloodBrothersTab(state, uiState) {
 function renderEmpowerTab(state, uiState) {
   const target = state.roster.find((f) => f.uid === uiState.empUid) || state.roster[0];
   const tpl = TEMPLATE_BY_ID[target.templateId];
+  const rar = getEffectiveRarity(tpl, target.stars);
   const stats = computeFamiliarStats(target);
+  const statMeta = [
+    ['hp', 'HP', 'heart', '#4ade80'],
+    ['atk', 'ATK', 'sword', '#ef4444'],
+    ['def', 'DEF', 'shield', '#60a5fa'],
+    ['wis', 'WIS', 'sparkles', '#a855f7'],
+    ['agi', 'AGI', 'bolt', '#eab308'],
+  ];
 
   return `
-    <div class="ritual-bb-layout">
-      <div class="altar-pedestal filled">
-        <span class="game-kicker">EMPOWER TARGET</span>
-        <img src="${tpl.img}" class="altar-fig" alt="" />
-        <div class="altar-name">${getDisplayName(target)}</div>
-        <button class="gbtn gbtn-iron gbtn-sm" id="btn-pick-emp-target" style="margin-top:6px">SWAP UNIT</button>
+    <div class="emp-scene-card">
+      <div class="emp-hero">
+        <div class="emp-hero-stage ds-r-${rar}">
+          <img src="${tpl.img}" class="emp-hero-fig" alt="${tpl.name}" />
+        </div>
+        <div class="emp-hero-meta">
+          <div class="emp-hero-name">${getDisplayName(target)}</div>
+          <div class="emp-hero-sub">Lv ${target.level}/${getMaxLevelForInstance(target)} · ${RARITY_META[rar]?.label || rar}</div>
+        </div>
+        <button class="gbtn gbtn-iron gbtn-sm" id="btn-pick-emp-target">Swap</button>
       </div>
 
-      <div class="crystal-sockets">
-        ${['hp', 'atk', 'def', 'wis', 'agi']
-          .map((k) => {
-            const curCrys = target.crystals?.[k] || 0;
+      <div class="emp-rows">
+        ${statMeta
+          .map(([k, lbl, ico, col]) => {
+            const cur = target.crystals?.[k] || 0;
             const avail = state.crystals?.[k] || 0;
+            const filledPips = cur >= 100 ? 10 : Math.min(10, Math.floor(cur / 10));
+            const remPips = cur >= 100 ? 10 : cur % 10;
+            const disabled = avail < 1 || cur >= 100;
+            const bulkAmt = Math.min(10, avail, 100 - cur);
             return `
-              <div class="crystal-row">
-                <div style="display:flex;align-items:center;gap:8px">
-                  <img src="./art/ui/crystal_hp.webp" class="crystal-ico crystal-${k}" alt="" />
-                  <div>
-                    <strong class="text-gold">${k.toUpperCase()}</strong>
-                    <span style="margin-left:6px;font-weight:800">${stats[k].toLocaleString()}</span>
-                    <div class="text-muted" style="font-size:11px">Sockets: ${curCrys}/100 (+${curCrys * 10}) · Bag: ${avail}</div>
+              <div class="emp-row" style="--stat-c:${col}">
+                <div class="emp-crystal-slot" title="${lbl} Crystals in Bag">
+                  <span class="emp-crystal-gem">${icon(ico, 'svg-ico-sm')}</span>
+                  <span class="emp-bag-badge ${avail === 0 ? 'is-zero' : ''}">${avail}</span>
+                </div>
+                <div class="emp-stat-main">
+                  <div class="emp-stat-top">
+                    <span class="emp-stat-lbl">${lbl}</span>
+                    <strong class="emp-stat-val">${stats[k].toLocaleString()}</strong>
+                    <span class="emp-stat-cap">${cur}/100</span>
+                  </div>
+                  <div class="emp-pips" aria-label="${cur} of 100 sockets">
+                    ${Array.from({ length: 10 }, (_, i) => {
+                      const cls = i < filledPips ? 'is-tier' : i < remPips ? 'is-lit' : '';
+                      return `<i class="${cls}"></i>`;
+                    }).join('')}
                   </div>
                 </div>
-                <div style="display:flex;gap:6px">
-                  <button class="gbtn gbtn-iron gbtn-sm" data-emp-stat="${k}" data-emp-amt="1" ${avail < 1 || curCrys >= 100 ? 'disabled' : ''}>+1</button>
-                  <button class="gbtn gbtn-gold gbtn-sm" data-emp-stat="${k}" data-emp-amt="10" ${avail < 1 || curCrys >= 100 ? 'disabled' : ''}>+10</button>
+                <div class="emp-actions">
+                  <button class="gbtn gbtn-gold gbtn-sm emp-btn" data-emp-stat="${k}" data-emp-amt="1" ${disabled ? 'disabled' : ''}>
+                    +10 ${lbl}
+                  </button>
+                  ${
+                    bulkAmt > 1
+                      ? `<button class="gbtn gbtn-iron gbtn-sm emp-btn-bulk" data-emp-stat="${k}" data-emp-amt="${bulkAmt}">×${bulkAmt}</button>`
+                      : ''
+                  }
                 </div>
               </div>`;
           })
@@ -336,26 +384,28 @@ function renderEmpowerTab(state, uiState) {
 
 function renderTrainTab(state) {
   return `
-    <div class="game-section-label">QUICK-TRAIN UNITS TO MAX LEVEL FOR 10% PE SEEDS</div>
-    <div class="vault-grid">
+    <div class="vault-grid train-grid">
       ${state.roster
         .map((f) => {
           const maxLv = getMaxLevelForInstance(f);
           const atMax = f.level >= maxLv;
+          const lvGain = Math.min(5, maxLv - f.level);
+          const stepCost = lvGain * 75;
           const toMaxCost = (maxLv - f.level) * 75;
-          const tpl = TEMPLATE_BY_ID[f.templateId];
+          const lvPct = Math.min(100, Math.round((f.level / maxLv) * 100));
+          const cardHtml = renderFamiliarTile(f, {
+            inBrigade: state.brigade.includes(f.uid),
+          });
           return `
-            <div class="fam-tile" style="cursor:default">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                ${renderRarityBadge(getEffectiveRarity(tpl, f.stars))}
-                <span class="meta-chip">LV.${f.level}/${maxLv}</span>
-              </div>
-              <div class="fam-card-art"><img src="${tpl.img}" alt="${tpl.name}" /></div>
-              <div style="font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${getDisplayName(f)}</div>
-              <div style="display:flex;gap:5px;margin-top:4px">
-                <button class="gbtn gbtn-iron gbtn-sm" style="flex:1" data-train-uid="${f.uid}" data-train-max="0" ${atMax ? 'disabled' : ''}>+5</button>
-                <button class="gbtn gbtn-gold gbtn-sm" style="flex:1" data-train-uid="${f.uid}" data-train-max="1" ${atMax ? 'disabled' : ''}>
-                  ${atMax ? 'MAX' : `${toMaxCost}G`}
+            <div class="train-card-wrap">
+              ${cardHtml}
+              <div class="train-lv-bar"><i style="width:${lvPct}%"></i></div>
+              <div class="train-card-btns">
+                <button class="gbtn gbtn-iron gbtn-sm" data-train-uid="${f.uid}" data-train-max="0" ${atMax || state.gold < stepCost ? 'disabled' : ''}>
+                  +${lvGain || 5} Lv · ${stepCost}G
+                </button>
+                <button class="gbtn gbtn-gold gbtn-sm" data-train-uid="${f.uid}" data-train-max="1" ${atMax || state.gold < toMaxCost ? 'disabled' : ''}>
+                  ${atMax ? 'MAX' : `MAX · ${toMaxCost.toLocaleString()}G`}
                 </button>
               </div>
             </div>`;

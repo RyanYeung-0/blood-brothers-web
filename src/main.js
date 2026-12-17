@@ -4,7 +4,7 @@ import './styles/screens.css';
 import './styles/bb-classic.css';
 import { WARLORDS, FAMILIARS, ALL_TEMPLATES, TEMPLATE_BY_ID, RARITY_META, RARITY_ORDER } from './data/roster.js';
 import { FORMATIONS, FORMATIONS_BY_ID, ROW_INFO } from './data/formations.js';
-import { SKILLS, WARLORD_SKILLS_BY_CATEGORY } from './data/skills.js';
+import { SKILLS, WARLORD_SKILLS_BY_CATEGORY, getEffectiveProcRate } from './data/skills.js';
 import { REALMS, RAID_BOSSES, NPCS } from './data/campaign.js';
 import {
   COLISEUM_LEAGUES,
@@ -136,16 +136,29 @@ function ensureZoneMap() {
 }
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, kind = 'auto') {
   let el = document.querySelector('.toast-banner');
   if (!el) {
     el = document.createElement('div');
     el.className = 'toast-banner';
     document.body.appendChild(el);
   }
-  el.textContent = msg;
+  const isErr = kind === 'error' || (kind === 'auto' && /^(Need |Not enough|Cannot|Already|Select |Must |No |Locked|Max )/i.test(msg));
+  el.className = `toast-banner ${isErr ? 'toast-error' : 'toast-parchment'}`;
+  const ico = isErr
+    ? `<span class="toast-ico toast-ico-err">!</span>`
+    : /Gold| G\b|\d+G/i.test(msg)
+    ? `<img src="./art/ui/icon_gold.webp" class="toast-ico-img" alt="" />`
+    : /Crystal|Empower/i.test(msg)
+    ? `<img src="./art/ui/crystal_hp.webp" class="toast-ico-img" alt="" />`
+    : /Blood|Pact|Bound|Ritual/i.test(msg)
+    ? `<span class="toast-ico toast-ico-blood">${icon('blood', 'svg-ico-sm')}</span>`
+    : /Heal|Rest|Energy/i.test(msg)
+    ? `<span class="toast-ico toast-ico-gold">${icon('heal', 'svg-ico-sm')}</span>`
+    : `<span class="toast-ico toast-ico-gold">${icon('sparkles', 'svg-ico-sm')}</span>`;
+  el.innerHTML = `${ico}<span class="toast-msg">${msg}</span>`;
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 3000);
+  toastTimer = setTimeout(() => el.remove(), 3200);
 }
 
 function triggerStory(storyKey, lines, bossId = null, onDone = null) {
@@ -421,64 +434,64 @@ function renderMenuHub() {
       id: 'brigade',
       feature: './art/familiars/spartacus_rebel_gladiator_ii.webp',
       label: 'Brigade & Formations',
-      img: './art/ui/bbmenu_armory.webp',
-      badge: `${state.brigade.filter(Boolean).length}/5 READY`,
+      ico: 'shield',
+      badge: `${state.brigade.filter(Boolean).length}/5 Ready`,
       cls: '',
     },
     {
       id: 'pacts',
       feature: './art/familiars/princeps_angel_of_doom_ii.webp',
       label: 'Pact Summon',
-      img: './art/ui/chest.webp',
-      badge: freeDraws > 0 ? `FREE! ×${freeDraws}` : `${state.pactMarks} MK · ${state.bloodCoins} BC`,
+      ico: 'crown',
+      badge: freeDraws > 0 ? `Free ×${freeDraws}` : `${state.pactMarks} Marks · ${state.bloodCoins} BC`,
       cls: freeDraws > 0 ? 'tile-crimson-glow tile-free-pulse' : 'tile-crimson-glow',
     },
     {
       id: 'evolution',
       feature: './art/familiars/sigiled_skeleton_axeman_ii.webp',
       label: 'Evolution',
-      img: './art/ui/bbmenu_evolution.webp',
-      badge: evoPairs > 0 ? `${evoPairs} READY!` : 'SPAWN + SEED',
+      ico: 'sparkles',
+      badge: evoPairs > 0 ? `${evoPairs} Ready` : 'Spawn + Seed',
       cls: evoPairs > 0 ? 'tile-gold-glow' : '',
     },
     {
       id: 'blood_brothers',
       feature: './art/familiars/anubis_keeper_of_the_dead_ii.webp',
       label: 'Blood Brothers',
-      img: './art/ui/bbmenu_bloodbrothers.webp',
-      badge: `${(state.shades || 0) + (state.sanguineShades || 0)} SHADES`,
+      ico: 'blood',
+      badge: `${(state.shades || 0) + (state.sanguineShades || 0)} Shades`,
       cls: '',
     },
     {
       id: 'empower',
       feature: './art/familiars/freyja_earth_goddess_ii.webp',
       label: 'Empower',
-      img: './art/ui/bbmenu_empower.webp',
-      badge: `${totalCrystals} CRYSTALS`,
+      ico: 'flame',
+      badge: `${totalCrystals} Crystals`,
       cls: '',
     },
     {
       id: 'train',
       feature: './art/familiars/thor_god_of_lightning_ii.webp',
       label: 'Merge XP',
-      img: './art/ui/bbmenu_mergexp.webp',
-      badge: 'MAX FOR PE',
+      ico: 'xp',
+      badge: 'Level Up',
       cls: '',
     },
     {
       id: 'skills',
       feature: './art/familiars/ortlinde_silent_valkyrie_ii.webp',
       label: 'Warlord Skills',
-      img: './art/ui/bbmenu_addskill.webp',
-      badge: '3 MEDALLIONS',
+      ico: 'sword',
+      badge: '3 Medallions',
       cls: '',
     },
     {
       id: 'camp',
-      label: 'Warlord Lore & Camp',
-      img: './art/ui/bbmenu_armory.webp',
+      label: 'Warlord Camp',
+      ico: 'home',
       feature: wlTpl.img,
-      badge: `LV.${wl.level} ${wlTpl.shortName}`,
+      badge: `Lv ${wl.level} ${wlTpl.shortName}`,
       cls: 'tile-warlord-portrait',
     },
   ];
@@ -490,7 +503,7 @@ function renderMenuHub() {
           (t) => `
           <button class="hub-icon-tile hub-banner hb-${t.id} ${t.cls}" data-menu-tile="${t.id}">
             ${t.feature ? `<img class="hub-feature" src="${t.feature}" alt="" loading="lazy" />` : ''}
-            <div class="hub-tile-art"><img src="${t.img}" alt="" /></div>
+            <div class="hub-tile-art">${icon(t.ico)}</div>
             <div class="hub-banner-text">
               <span class="hub-tile-label">${t.label}</span>
               <span class="hub-tile-badge ${t.id === 'pacts' && freeDraws > 0 ? 'badge-free' : ''}">${t.badge}</span>
@@ -518,30 +531,44 @@ function renderWarlordSkillsSubView() {
   const wl = state.roster.find((f) => f.uid === state.warlordUid);
   const wlTpl = TEMPLATE_BY_ID[wl.templateId];
   const lore = WARLORD_LORE[wl.templateId] || { title: wlTpl.archetype };
+  const catMeta = {
+    opening: { label: 'Opening', ico: 'bolt', color: '#60a5fa' },
+    active: { label: 'Warlord', ico: 'sword', color: '#e5b94c' },
+    reactive: { label: 'Reactive', ico: 'shield', color: '#a855f7' },
+  };
 
   return `
-    <div class="panel panel-ornate" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap">
-      <img src="${wlTpl.img}" style="height:112px;filter:drop-shadow(0 8px 14px #000)" alt="${wlTpl.name}" />
-      <div style="flex:1;min-width:180px">
-        <div class="game-kicker">${lore.title}</div>
-        <div class="game-headline">${wlTpl.name} · SKILL LV.${wl.skillLevel}/20</div>
-        <div class="text-muted" style="font-size:12px;margin-top:4px">Tap any Skill Medallion below to forge your Warlord's combat triad.</div>
+    <div class="wl-skills-scene">
+      <div class="wl-skills-hero">
+        <img src="${wlTpl.img}" class="wl-skills-fig" alt="${wlTpl.name}" />
+        <div class="wl-skills-head">
+          <div class="wl-skills-name">${wlTpl.name}</div>
+          <div class="wl-skills-sub">${lore.title} · Skill Lv ${wl.skillLevel}/20</div>
+        </div>
       </div>
-    </div>
 
-    <div class="skill-altar-grid">
-      ${['opening', 'active', 'reactive']
-        .map((cat, idx) => {
-          const sk = SKILLS[(wl.customSkills || [])[idx]] || WARLORD_SKILLS_BY_CATEGORY[cat][0];
-          return `
-            <button class="skill-medallion-btn" data-open-skill-picker="${idx}">
-              <span class="game-kicker">${cat} SLOT</span>
-              <strong style="font-family:var(--font-display);color:var(--gold-bright);font-size:14px">${sk.name}</strong>
-              <span class="meta-chip" style="align-self:flex-start;margin:2px 0">${sk.baseProb}% BASE PROC</span>
-              <span class="text-muted" style="font-size:11.5px">${sk.desc}</span>
-            </button>`;
-        })
-        .join('')}
+      <div class="wl-medallion-row">
+        ${['opening', 'active', 'reactive']
+          .map((cat, idx) => {
+            const sk = SKILLS[(wl.customSkills || [])[idx]] || WARLORD_SKILLS_BY_CATEGORY[cat][0];
+            const cm = catMeta[cat];
+            const proc = getEffectiveProcRate(sk, wl.skillLevel);
+            return `
+              <button class="wl-medallion-card" data-open-skill-picker="${idx}" style="--med-c:${cm.color}">
+                <div class="wl-medallion-disc">
+                  <span class="wl-medallion-ico">${icon(cm.ico)}</span>
+                  <span class="wl-medallion-proc">${proc}%</span>
+                </div>
+                <div class="wl-medallion-info">
+                  <span class="wl-medallion-slot">${cm.label}</span>
+                  <strong class="wl-medallion-title">${sk.name}</strong>
+                  <span class="wl-medallion-desc">${sk.desc}</span>
+                </div>
+                <span class="wl-medallion-tap">Swap</span>
+              </button>`;
+          })
+          .join('')}
+      </div>
     </div>
   `;
 }
@@ -815,8 +842,8 @@ function renderRaidsSheet() {
                 </div>
               </div>
               <div style="display:flex;gap:8px">
-                <button class="gbtn gbtn-iron" style="flex:1" data-raid-atk="${rb.id}:normal">STRIKE (2E)</button>
-                <button class="gbtn gbtn-crimson" style="flex:1" data-raid-atk="${rb.id}:allout">ALL-OUT 1.5× (5E)</button>
+                <button class="gbtn gbtn-gold" style="flex:1" data-raid-atk="${rb.id}:normal">STRIKE · 2E</button>
+                <button class="gbtn gbtn-iron" style="flex:1" data-raid-atk="${rb.id}:allout">ALL-OUT 1.5× · 5E</button>
               </div>
             </div>
           </div>
@@ -840,13 +867,13 @@ function renderHomeSheet() {
           <div class="game-headline">${wlTpl.name} · LV.${wl.level}</div>
           <div class="awakening-lore-title" style="margin-top:2px">${lore.title}</div>
           <p class="awakening-lore-quote" style="margin:6px 0 8px">"${lore.lore}"</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <span class="meta-chip">WINS: ${state.battlesWon}</span>
-            <span class="meta-chip">AREAS: ${state.clearedZones.length}/30</span>
-            <span class="meta-chip reward">HORNS: ${state.horns}</span>
-            <span class="meta-chip reward">GOLD HORNS: ${state.goldenHorns}</span>
-            <span class="meta-chip">SHADES: ${state.shades}</span>
-            <span class="meta-chip">SANGUINE: ${state.sanguineShades}</span>
+          <div class="camp-inv-grid">
+            <div class="camp-inv-slot" title="Battles Won"><span>${icon('trophy', 'svg-ico-sm')}</span><b>${state.battlesWon}</b><small>Wins</small></div>
+            <div class="camp-inv-slot" title="Areas Cleared"><span>${icon('map', 'svg-ico-sm')}</span><b>${state.clearedZones.length}/30</b><small>Areas</small></div>
+            <div class="camp-inv-slot is-gold" title="Horns of Binding"><span>${icon('sparkles', 'svg-ico-sm')}</span><b>${state.horns}</b><small>Horns</small></div>
+            <div class="camp-inv-slot is-gold" title="Golden Horns"><span>${icon('crown', 'svg-ico-sm')}</span><b>${state.goldenHorns}</b><small>G. Horns</small></div>
+            <div class="camp-inv-slot" title="Shades"><span>${icon('blood', 'svg-ico-sm')}</span><b>${state.shades}</b><small>Shades</small></div>
+            <div class="camp-inv-slot is-red" title="Sanguine Shades"><span>${icon('flame', 'svg-ico-sm')}</span><b>${state.sanguineShades}</b><small>Sanguine</small></div>
           </div>
         </div>
       </div>
@@ -1092,8 +1119,10 @@ function render() {
     isoController = null;
   }
 
+  const sceneBg = zone?.bg || realm?.bg || './art/bg/road01.webp';
   rootEl.innerHTML = `
     <div class="cabinet-backdrop">
+      <div class="cabinet-bg-fill" style="background-image:url('${sceneBg}')"></div>
       <div class="game-cabinet">
         <header class="bb-hud-top">
           <div class="hud-action-col">

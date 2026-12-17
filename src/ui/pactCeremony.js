@@ -5,12 +5,12 @@ import { computeFamiliarStats, getDisplayName, getEffectiveRarity } from '../eng
 import { sfx } from '../engine/sfx.js';
 
 const RARITY_THEMES = {
-  common: { primary: '#cbd5e1', secondary: '#94a3b8', glow: 'rgba(203, 213, 225, 0.55)', label: 'SILVER SUMMON' },
-  uncommon: { primary: '#6ee7b7', secondary: '#34d399', glow: 'rgba(110, 231, 183, 0.6)', label: 'EMERALD SUMMON' },
-  rare: { primary: '#60a5fa', secondary: '#2563eb', glow: 'rgba(96, 165, 250, 0.7)', label: 'SAPPHIRE SUMMON' },
-  epic: { primary: '#fb923c', secondary: '#ea580c', glow: 'rgba(251, 146, 60, 0.8)', label: 'AMBER PACT!' },
-  legendary: { primary: '#ffe08a', secondary: '#f59e0b', glow: 'rgba(255, 224, 138, 0.9)', label: 'LEGENDARY PACT!' },
-  mythic: { primary: '#ff4d57', secondary: '#ffe08a', glow: 'rgba(255, 77, 87, 0.95)', label: 'MYTHIC AWAKENING!' },
+  common: { primary: '#cbd5e1', secondary: '#94a3b8', glow: 'rgba(203, 213, 225, 0.55)', label: 'SUMMONING' },
+  uncommon: { primary: '#4ade80', secondary: '#22c55e', glow: 'rgba(74, 222, 128, 0.6)', label: 'SUMMONING' },
+  rare: { primary: '#60a5fa', secondary: '#2563eb', glow: 'rgba(96, 165, 250, 0.7)', label: 'SUMMONING' },
+  epic: { primary: '#c084fc', secondary: '#9333ea', glow: 'rgba(168, 85, 247, 0.85)', label: 'SUMMONING' },
+  legendary: { primary: '#ffe08a', secondary: '#f59e0b', glow: 'rgba(255, 224, 138, 0.9)', label: 'SUMMONING' },
+  mythic: { primary: '#ff4d57', secondary: '#ffe08a', glow: 'rgba(255, 77, 87, 0.95)', label: 'SUMMONING' },
 };
 
 function getHighestRarity(drawn) {
@@ -36,21 +36,22 @@ export function playPactCeremony(drawnInstances, onComplete) {
 
   const backdrop = document.createElement('div');
   backdrop.className = 'ceremony-backdrop';
+  backdrop.style.backgroundImage = "url('./art/bg/abyss_cathedral.webp')";
   backdrop.innerHTML = `
     <canvas class="ceremony-canvas"></canvas>
     <div class="ceremony-flash"></div>
 
     <div class="ceremony-altar-hud">
-      <div class="ceremony-kicker">BLOOD PACT SUMMONING</div>
-      <div class="ceremony-headline" style="color:${theme.primary}">${theme.label}</div>
-      <button class="gbtn gbtn-iron gbtn-sm ceremony-skip-btn" id="btn-ceremony-skip">SKIP ALTAR</button>
+      <div class="ceremony-kicker">BLOOD PACT ALTAR</div>
+      <div class="ceremony-headline">SUMMONING...</div>
+      <button class="gbtn gbtn-iron gbtn-sm ceremony-skip-btn" id="btn-ceremony-skip">SKIP</button>
     </div>
 
     <div class="ceremony-reveal-stage hidden">
       <div class="ceremony-reveal-header">
-        <div class="ceremony-kicker">PACT COMPLETE · TAP CARDS TO UNSEAL</div>
-        <div class="ceremony-headline" style="color:${theme.primary}">
-          ${bestRar === 'mythic' ? 'MYTHIC BLOOD COVENANT!' : bestRar === 'legendary' ? 'LEGENDARY SUMMON!' : `${drawnInstances.length} FAMILIAR${drawnInstances.length > 1 ? 'S' : ''} BOUND`}
+        <div class="ceremony-kicker">TAP TO UNSEAL</div>
+        <div class="ceremony-headline">
+          ${drawnInstances.length} Pact${drawnInstances.length > 1 ? 's' : ''} Bound
         </div>
       </div>
 

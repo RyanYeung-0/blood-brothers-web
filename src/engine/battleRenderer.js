@@ -79,6 +79,7 @@ export class BattleStagePlayer {
       const depthClass = side === 'enemy' ? `enemy-row-${u.row}` : `player-row-${u.row}`;
       const bossEnterClass = u.isRaidBoss ? 'boss-pre-enter' : '';
 
+      const shortLbl = (u.shortName || u.name || '').split(',')[0].slice(0, 14);
       return `
         <div class="diorama-slot ${depthClass} ${u.isRaidBoss ? 'diorama-boss-slot' : ''}" data-uid="${u.uid}">
           <div class="diorama-unit ${bossEnterClass}" id="unit-${u.uid}">
@@ -88,9 +89,10 @@ export class BattleStagePlayer {
               <div class="unit-ward-overlay" id="ward-${u.uid}"></div>
             </div>
             ${u.isWarlord ? '<div class="warlord-stamp">warlord</div>' : ''}
+            <div class="unit-mini-name">${shortLbl}</div>
             <div class="classic-hp-track ${u.isRaidBoss ? 'boss-hp-track' : ''}">
               <div class="classic-hp-fill" id="hpfill-${u.uid}" style="width:${pct}%"></div>
-              ${u.isRaidBoss ? `<span class="boss-hp-txt" id="hptxt-${u.uid}">${u.hp.toLocaleString()} / ${u.maxHp.toLocaleString()}</span>` : ''}
+              <span class="${u.isRaidBoss ? 'boss-hp-txt' : 'unit-hp-txt'}" id="hptxt-${u.uid}">${u.hp.toLocaleString()}${u.isRaidBoss ? ` / ${u.maxHp.toLocaleString()}` : ''}</span>
             </div>
           </div>
         </div>
@@ -1120,7 +1122,7 @@ export class BattleStagePlayer {
     const fill = this.mountEl.querySelector(`#hpfill-${CSS.escape(uid)}`);
     const txt = this.mountEl.querySelector(`#hptxt-${CSS.escape(uid)}`);
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)))}%`;
-    if (txt) txt.textContent = `${hp.toLocaleString()} / ${maxHp.toLocaleString()}`;
+    if (txt) txt.textContent = st?.isRaidBoss ? `${hp.toLocaleString()} / ${maxHp.toLocaleString()}` : hp.toLocaleString();
   }
 
   setBadge(uid, id, label, cls) {
@@ -1162,6 +1164,7 @@ export class BattleStagePlayer {
 
   // === DRAMATIC END-OF-BATTLE PARCHMENT SEAL BANNER ===
   showResultBanner(ev) {
+    if (this.logEl) this.logEl.classList.add('hidden');
     const won = ev.winner === 'player';
     const isRaid = this.battle.initial.isRaid;
     const title = won ? 'VICTORY' : 'DEFEAT';
@@ -1401,7 +1404,7 @@ export class BattleStagePlayer {
           this.setBadge(
             uid,
             `buff_${ev.stats.join('')}`,
-            `▲${ev.stats.map((s) => s[0].toUpperCase()).join('/')}`,
+            `+${ev.stats.map((s) => s.toUpperCase()).join('/')}`,
             'pip-buff'
           );
           if (!this.skipped) {
