@@ -5,6 +5,7 @@ import { FORMATIONS_BY_ID, ROW_INFO } from '../data/formations.js';
 import { TEMPLATE_BY_ID, RARITY_META } from '../data/roster.js';
 import { renderFormationDiagram } from './renderHelpers.js';
 import { icon } from './icons.js';
+import { computePower, createFamiliarInstance, getMaxLevelForInstance } from '../engine/state.js';
 
 export function renderPvpView(state, uiState) {
   const mode = uiState.pvpMode || 'ranked';
@@ -43,150 +44,176 @@ function pickMatchmakingRivals(filterLeagueIdx, curLeagueIdx, scoutSeed) {
   return picked;
 }
 
+function rarityClass(tpl, stars = 1) {
+  const r = tpl?.rarity || 'common';
+  return `ds-r-${r}`;
+}
+
+function estimateRivalPower(rival) {
+  let total = 0;
+  for (const id of rival.squad || []) {
+    const tpl = TEMPLATE_BY_ID[id];
+    if (!tpl) continue;
+    const st = tpl.isWarlord ? 1 : Math.min(tpl.maxStars || 1, rival.stars || 1);
+    const inst = createFamiliarInstance(id, { stars: st, level: rival.level || 1 });
+    inst.level = Math.min(getMaxLevelForInstance(inst), rival.level || 1);
+    total += computePower(inst);
+  }
+  return total;
+}
+
+function renderSquadLine(units, side) {
+  return `
+    <div class="vs-squad vs-squad--${side}">
+      ${units
+        .map(
+          (u, i) => `
+          <div class="vs-squad-slot ${i === 2 ? 'is-center' : ''}" title="${u.name}">
+            <div class="ds-pedestal vs-mini"><img src="${u.img}" alt="${u.name}" /></div>
+            <span class="vs-mini-lv">LV.${u.level}</span>
+          </div>`
+        )
+        .join('')}
+    </div>`;
+}
+
 function renderRankedTab(state, uiState) {
   const trophies = state.trophies ?? 80;
   const curLeague = getLeagueForTrophies(trophies);
   const nextLeague = COLISEUM_LEAGUES[curLeague.leagueIdx + 1] || null;
   const claimedSet = new Set(state.claimedLeagueChests || []);
-
   const progressPct = nextLeague
     ? Math.max(0, Math.min(100, Math.round(((trophies - curLeague.minTrophies) / (nextLeague.minTrophies - curLeague.minTrophies)) * 100)))
     : 100;
 
-  const filterLeague = uiState.coliseumLeagueFilter ?? 'auto';
   const scoutSeed = uiState.rivalScoutSeed || 0;
-  const rivals = pickMatchmakingRivals(filterLeague, curLeague.leagueIdx, scoutSeed);
+  const rivals = pickMatchmakingRivals('auto', curLeague.leagueIdx, scoutSeed);
+  const pick = Math.min(rivals.length - 1, uiState.rivalPick || 0);
+  const rival = rivals[pick];
+  const rLeague = COLISEUM_LEAGUES[rival.leagueIdx] || COLISEUM_LEAGUES[0];
+  const rForm = FORMATIONS_BY_ID[rival.formation] || FORMATIONS_BY_ID.skein_5;
+  const rWl = TEMPLATE_BY_ID[rival.warlordId] || TEMPLATE_BY_ID.the_white_knight;
+
+  // Player brigade
+  const myInsts = (state.brigade || []).map((uid) => state.roster.find((f) => f.uid === uid)).filter(Boolean);
+  const myPower = myInsts.reduce((s, f) => s + computePower(f), 0);
+  const myWlInst = state.roster.find((f) => f.uid === state.warlordUid);
+  const myWl = TEMPLATE_BY_ID[myWlInst?.templateId] || TEMPLATE_BY_ID.the_white_knight;
+  const myForm = FORMATIONS_BY_ID[state.formationId] || FORMATIONS_BY_ID.skein_5;
+  const rivalPower = estimateRivalPower(rival);
+  const ratio = myPower / Math.max(1, rivalPower);
+  const verdict = ratio >= 1.15 ? ['FAVORED', 'is-good'] : ratio >= 0.9 ? ['EVEN MATCH', 'is-even'] : ['DANGEROUS', 'is-bad'];
+  const powPct = Math.round((myPower / Math.max(1, myPower + rivalPower)) * 100);
+
+  const myUnits = myInsts.map((f) => ({ img: TEMPLATE_BY_ID[f.templateId].img, name: TEMPLATE_BY_ID[f.templateId].name, level: f.level }));
+  const rivalUnits = rival.squad
+    .map((id) => TEMPLATE_BY_ID[id])
+    .filter(Boolean)
+    .map((t) => ({ img: t.img, name: t.name, level: rival.level }));
+
+  const claimableCount = COLISEUM_LEAGUES.filter(
+    (lg) => trophies >= lg.promotionChest.claimAtTrophies && !claimedSet.has(lg.promotionChest.id)
+  ).length;
 
   return `
-    <div class="coliseum-league-banner" style="--lg-col:${curLeague.badgeColor};background-image:linear-gradient(92deg, rgba(16,10,12,0.94) 36%, rgba(22,12,14,0.72) 100%), url('${curLeague.bg}')">
-      <div class="league-banner-top">
-        <div class="league-crest-group">
-          <div class="league-emblem-ring" style="border-color:${curLeague.badgeColor}">
-            <img src="./art/ui/icon_glory.webp" alt="${curLeague.name}" />
-          </div>
-          <div>
-            <div class="game-kicker" style="color:${curLeague.badgeColor}">COLISEUM LEAGUE</div>
-            <div class="league-name-big">${curLeague.name}</div>
+    <div class="vs-arena" style="--lg-col:${curLeague.badgeColor};background-image:url('${rLeague.bg}')">
+      <div class="vs-arena-shade"></div>
+
+      <div class="vs-topbar">
+        <div class="vs-league">
+          <div class="ds-medallion vs-league-crest" style="--rc:${curLeague.badgeColor}"><img src="./art/ui/icon_glory.webp" alt="" /></div>
+          <div class="vs-league-info">
+            <span class="ds-label" style="color:${curLeague.badgeColor}">Coliseum League</span>
+            <strong class="vs-league-name">${curLeague.name}</strong>
+            <div class="ds-meter vs-league-meter"><i style="width:${progressPct}%"></i></div>
+            <span class="vs-league-next">${trophies.toLocaleString()} BP${nextLeague ? ` / ${nextLeague.minTrophies.toLocaleString()} → ${nextLeague.name}` : ' · APEX'}</span>
           </div>
         </div>
-
-        <div class="league-score-pills">
-          <span class="hud-badge gold">${icon('trophy', 'svg-ico-sm')} ${trophies.toLocaleString()} BP</span>
-          <span class="hud-badge crimson">+${Math.round((curLeague.titleBonus - 1) * 100)}% BONUS</span>
-          <span class="meta-chip">${state.pvpWins || 0} WINS</span>
+        <div class="vs-top-actions">
+          <button class="ds-btn ds-btn--iron ds-btn--sm vs-chest-btn ${claimableCount ? 'has-claim' : ''}" id="btn-toggle-chests">
+            <img src="./art/ui/chest.webp" alt="" /> REWARDS${claimableCount ? `<b class="vs-badge">${claimableCount}</b>` : ''}
+          </button>
+          <button class="ds-btn ds-btn--iron ds-btn--sm" id="btn-scout-rivals">${icon('shuffle', 'svg-ico-sm')} NEW RIVALS</button>
         </div>
       </div>
 
-      <div class="league-progress-wrap">
-        <div class="league-progress-labels">
-          <span>${curLeague.name} (${curLeague.minTrophies} BP)</span>
-          <span>${nextLeague ? `NEXT: ${nextLeague.name} (${nextLeague.minTrophies.toLocaleString()} BP)` : 'APEX SOVEREIGN LEAGUE'}</span>
+      ${
+        uiState.showChestTrack || claimableCount
+          ? `<div class="vs-chest-road">
+              ${COLISEUM_LEAGUES.map((lg) => {
+                const chest = lg.promotionChest;
+                const reached = trophies >= chest.claimAtTrophies;
+                const claimed = claimedSet.has(chest.id);
+                const famTpl = chest.rewards.rewardFamiliar ? TEMPLATE_BY_ID[chest.rewards.rewardFamiliar] : null;
+                return `
+                  <div class="vs-chest-node ${reached && !claimed ? 'claimable' : ''} ${claimed ? 'claimed' : ''}" style="--lg-col:${lg.badgeColor}">
+                    <img src="${famTpl ? famTpl.img : './art/ui/chest.webp'}" alt="" class="vs-chest-art" />
+                    <span class="vs-chest-pts">${chest.claimAtTrophies.toLocaleString()}</span>
+                    ${
+                      claimed
+                        ? `<span class="vs-chest-state">${icon('check', 'svg-ico-sm')}</span>`
+                        : reached
+                        ? `<button class="ds-btn ds-btn--sm ds-btn--pulse" data-claim-league-chest="${chest.id}">CLAIM</button>`
+                        : `<img src="./art/ui/icon_lock.webp" class="vs-chest-lock" alt="locked" />`
+                    }
+                  </div>`;
+              }).join('<i class="vs-road-link"></i>')}
+            </div>`
+          : ''
+      }
+
+      <div class="vs-rival-picker">
+        ${rivals
+          .map((r, i) => {
+            const t = TEMPLATE_BY_ID[r.warlordId] || TEMPLATE_BY_ID.the_white_knight;
+            const lg = COLISEUM_LEAGUES[r.leagueIdx] || COLISEUM_LEAGUES[0];
+            return `
+              <button class="vs-pick ${i === pick ? 'active' : ''}" data-pick-rival="${i}">
+                <div class="ds-medallion" style="--rc:${lg.badgeColor}"><img src="${t.img}" alt="" /></div>
+                <span class="vs-pick-name">${r.playerName}</span>
+                <span class="vs-pick-stars">${'★'.repeat(r.difficulty)}</span>
+              </button>`;
+          })
+          .join('')}
+      </div>
+
+      <div class="vs-faceoff">
+        <div class="vs-side vs-side--me">
+          <span class="ds-label">You · ${myForm.name}</span>
+          <div class="ds-pedestal vs-champion"><img src="${myWl.img}" alt="${myWl.name}" /></div>
+          <strong class="vs-name">${myWl.name}</strong>
+          <span class="ds-chip">${icon('swords', 'svg-ico-sm')} ${myPower.toLocaleString()}</span>
         </div>
-        <div class="league-progress-track">
-          <div class="league-progress-fill" style="width:${progressPct}%;background:linear-gradient(90deg, ${curLeague.badgeColor}, #ffe588)"></div>
+
+        <div class="vs-emblem">
+          <span class="vs-emblem-text">VS</span>
+          <span class="vs-verdict ${verdict[1]}">${verdict[0]}</span>
+        </div>
+
+        <div class="vs-side vs-side--rival">
+          <span class="ds-label" style="color:${rLeague.badgeColor}">&lt;${rival.guild}&gt; · ${rForm.name}</span>
+          <div class="ds-pedestal vs-champion is-rival"><img src="${rWl.img}" alt="${rWl.name}" /></div>
+          <strong class="vs-name">${rival.playerName}</strong>
+          <span class="ds-chip">${icon('swords', 'svg-ico-sm')} ${rivalPower.toLocaleString()}</span>
+          <div class="vs-taunt">“${rival.taunt}”</div>
         </div>
       </div>
-    </div>
 
-    <div class="game-section-label" style="margin-top:10px">PROMOTION CHEST TRACK</div>
-    <div class="chest-track-5">
-      ${COLISEUM_LEAGUES.map((lg) => {
-        const chest = lg.promotionChest;
-        const reached = trophies >= chest.claimAtTrophies;
-        const claimed = claimedSet.has(chest.id);
-        const famTpl = chest.rewards.rewardFamiliar ? TEMPLATE_BY_ID[chest.rewards.rewardFamiliar] : null;
-        return `
-          <div class="promo-chest-node ${reached && !claimed ? 'claimable' : ''} ${claimed ? 'claimed' : ''}" style="--lg-col:${lg.badgeColor}">
-            <div class="promo-chest-pts" style="color:${lg.badgeColor}">${chest.claimAtTrophies.toLocaleString()} BP</div>
-            <div class="promo-chest-visual">
-              ${
-                famTpl
-                  ? `<img src="${famTpl.img}" alt="${famTpl.shortName}" class="promo-fam-thumb" title="${famTpl.name}" />`
-                  : `<img src="./art/ui/chest.webp" alt="${chest.name}" class="promo-chest-img" />`
-              }
-            </div>
-            <div class="promo-chest-title">${lg.name.split(' ')[0]}</div>
-            <div class="promo-chest-sub">${famTpl ? famTpl.shortName : `${chest.rewards.bloodCoins} BC`}</div>
-            ${
-              claimed
-                ? `<span class="cleared-seal">${icon('check', 'svg-ico-sm')} CLAIMED</span>`
-                : reached
-                ? `<button class="gbtn gbtn-gold gbtn-sm promo-claim-btn" data-claim-league-chest="${chest.id}">CLAIM</button>`
-                : `<span class="promo-lock-tag"><img src="./art/ui/icon_lock.webp" class="mini-wiki-ico" alt="" /> LOCKED</span>`
-            }
-          </div>
-        `;
-      }).join('')}
-    </div>
+      <div class="vs-power-bar"><i style="width:${powPct}%"></i><b style="left:${powPct}%"></b></div>
 
-    <div class="rival-board-bar">
-      <div class="rival-league-filters">
-        <button class="btn-chip ${filterLeague === 'auto' ? 'active' : ''}" data-coliseum-filter="auto">MY TIER</button>
-        ${COLISEUM_LEAGUES.map(
-          (lg) => `
-          <button class="btn-chip ${String(filterLeague) === String(lg.leagueIdx) ? 'active' : ''}" data-coliseum-filter="${lg.leagueIdx}" style="--lg-col:${lg.badgeColor}">
-            ${lg.name.split(' ')[0]}
-          </button>`
-        ).join('')}
+      <div class="vs-squads">
+        ${renderSquadLine(myUnits, 'me')}
+        ${renderSquadLine(rivalUnits, 'rival')}
       </div>
-      <button class="gbtn gbtn-iron gbtn-sm" id="btn-scout-rivals">${icon('shuffle', 'svg-ico-sm')} SCOUT RIVALS</button>
-    </div>
 
-    <div class="rival-cards-grid">
-      ${rivals
-        .map((rival) => {
-          const lg = COLISEUM_LEAGUES[rival.leagueIdx] || COLISEUM_LEAGUES[0];
-          const form = FORMATIONS_BY_ID[rival.formation] || FORMATIONS_BY_ID.skein_5;
-          const wlTpl = TEMPLATE_BY_ID[rival.warlordId] || TEMPLATE_BY_ID.the_white_knight;
-          const diffStars = `${'★'.repeat(rival.difficulty)}${'☆'.repeat(Math.max(0, 5 - rival.difficulty))}`;
-          return `
-            <div class="rival-card" style="--lg-col:${lg.badgeColor};background-image:linear-gradient(96deg, rgba(16,11,13,0.95) 38%, rgba(20,12,15,0.78) 100%), url('${lg.bg}')">
-              <div class="rival-left">
-                <div class="rival-avatar-ring" style="border-color:${lg.badgeColor}">
-                  <img src="${wlTpl.img}" alt="${rival.playerName}" />
-                </div>
-                <div class="rival-id-block">
-                  <div class="rival-name-row">
-                    <strong class="rival-player-name">${rival.playerName}</strong>
-                    <span class="rival-guild-tag">&lt;${rival.guild}&gt;</span>
-                  </div>
-                  <div class="rival-meta-row">
-                    <span class="meta-chip" style="border-color:${lg.badgeColor};color:${lg.badgeColor}">${icon('trophy', 'svg-ico-sm')} ${rival.trophies.toLocaleString()}</span>
-                    <span class="rival-diff-stars" title="Difficulty">${diffStars}</span>
-                    <span class="meta-chip">${form.name}</span>
-                    <span class="meta-chip">LV.${rival.level}</span>
-                  </div>
-                  <div class="rival-taunt">"${rival.taunt}"</div>
-                </div>
-              </div>
-
-              <div class="rival-right">
-                <div class="gauntlet-squad">
-                  ${rival.squad
-                    .map((id) => {
-                      const t = TEMPLATE_BY_ID[id];
-                      if (!t) return '';
-                      return `
-                        <div class="squad-mini-pedestal" title="${t.name}">
-                          <img src="${t.img}" alt="${t.shortName}" />
-                        </div>`;
-                    })
-                    .join('')}
-                </div>
-
-                <div class="rival-cta-col">
-                  <div class="rival-rewards-strip">
-                    <span class="meta-chip reward">+${rival.winTrophies} BP</span>
-                    <span class="meta-chip reward">${icon('blood', 'svg-ico-sm')} ${rival.rewardCoins}</span>
-                    <span class="meta-chip reward"><img src="./art/ui/icon_gold.webp" class="mini-wiki-ico" alt="" /> ${rival.rewardGold.toLocaleString()}</span>
-                  </div>
-                  <button class="gbtn gbtn-crimson" data-duel-rival="${rival.id}">${icon('swords', 'svg-ico-sm')} DUEL!</button>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join('')}
+      <div class="vs-cta">
+        <div class="vs-rewards">
+          <span class="ds-chip">${icon('trophy', 'svg-ico-sm')} +${rival.winTrophies} BP</span>
+          <span class="ds-chip">${icon('blood', 'svg-ico-sm')} +${rival.rewardCoins}</span>
+          <span class="ds-chip"><img src="./art/ui/icon_gold.webp" alt="" /> +${rival.rewardGold.toLocaleString()}</span>
+        </div>
+        <button class="ds-btn ds-btn--blood ds-btn--hero ds-btn--pulse" data-duel-rival="${rival.id}">${icon('swords')} FIGHT!</button>
+      </div>
     </div>
   `;
 }

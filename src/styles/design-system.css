@@ -1,0 +1,292 @@
+/* ==========================================================================
+   BLOOD CODEX — Blood Brothers Web Design System (v1)
+   One visual language for every screen. See DESIGN_SYSTEM.md.
+   Rules:
+   1. Never use flat boxes: every surface is a FRAME (leather + brass) or PARCHMENT.
+   2. Every action is a FORGED BUTTON (bevel, rim light, press-down).
+   3. Units are always shown as MINIATURES on PEDESTALS or inside MEDALLIONS / CARDS.
+   4. Text hierarchy: Plate title (Cinzel) > Numbers (Cinzel tabular) > Body (Inter, short).
+   ========================================================================== */
+
+:root {
+  /* --- Palette --- */
+  --ds-void: #070506;
+  --ds-leather-1: #2a1d20;
+  --ds-leather-2: #160e10;
+  --ds-brass-hi: #ffe7a3;
+  --ds-brass: #c9963f;
+  --ds-brass-lo: #6b4a1c;
+  --ds-blood-hi: #ff5a5f;
+  --ds-blood: #b3141c;
+  --ds-blood-lo: #4e070b;
+  --ds-parch-hi: #f3e4c3;
+  --ds-parch: #d9c194;
+  --ds-parch-lo: #a8875a;
+  --ds-ink: #2b130b;
+  --ds-ivory: #f6ebd6;
+  --ds-mute: #a9998a;
+  --ds-arcane: #59c7ff;
+  --ds-venom: #5ee07e;
+
+  /* --- Rarity --- */
+  --ds-r-common: #9aa4b2;
+  --ds-r-uncommon: #3fbf6a;
+  --ds-r-rare: #4f8cff;
+  --ds-r-epic: #f0782d;
+  --ds-r-legendary: #ffc23d;
+  --ds-r-mythic: #ff3b45;
+
+  /* --- Type scale --- */
+  --ds-font-title: 'Cinzel', Georgia, serif;
+  --ds-font-body: 'Inter', -apple-system, sans-serif;
+  --ds-t-hero: clamp(1.8rem, 4vw, 2.6rem);
+  --ds-t-h1: 1.35rem;
+  --ds-t-h2: 1.05rem;
+  --ds-t-label: 0.68rem;
+  --ds-t-body: 0.8rem;
+
+  /* --- Spacing / radius / depth --- */
+  --ds-s1: 4px;
+  --ds-s2: 8px;
+  --ds-s3: 12px;
+  --ds-s4: 16px;
+  --ds-s5: 24px;
+  --ds-r-sm: 6px;
+  --ds-r-md: 10px;
+  --ds-r-lg: 16px;
+  --ds-depth-1: 0 4px 10px rgba(0, 0, 0, 0.6);
+  --ds-depth-2: 0 10px 26px rgba(0, 0, 0, 0.75);
+  --ds-depth-3: 0 22px 60px rgba(0, 0, 0, 0.9);
+  --ds-ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* ---------- FRAME: leather panel with double brass rim & corner rivets ---------- */
+.ds-frame {
+  position: relative;
+  padding: var(--ds-s4);
+  border-radius: var(--ds-r-md);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 160, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--ds-leather-1), var(--ds-leather-2));
+  border: 2px solid var(--ds-brass-lo);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 231, 163, 0.18),
+    inset 0 0 0 4px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 5px rgba(201, 150, 63, 0.35),
+    var(--ds-depth-2);
+}
+.ds-frame::before,
+.ds-frame::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--ds-brass-hi), var(--ds-brass) 45%, var(--ds-brass-lo));
+  box-shadow: 0 1px 2px #000;
+  top: 6px;
+  left: 6px;
+}
+.ds-frame::after { left: auto; right: 6px; }
+
+/* ---------- PARCHMENT surface ---------- */
+.ds-parchment {
+  color: var(--ds-ink);
+  border-radius: var(--ds-r-md);
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.35), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(120, 70, 20, 0.25), transparent 45%),
+    linear-gradient(180deg, var(--ds-parch-hi), var(--ds-parch) 60%, var(--ds-parch-lo));
+  border: 2px solid var(--ds-brass-lo);
+  box-shadow: inset 0 0 22px rgba(80, 40, 10, 0.45), var(--ds-depth-2);
+}
+
+/* ---------- PLATE: engraved title banner ---------- */
+.ds-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-s2);
+  padding: 6px 22px;
+  font-family: var(--ds-font-title);
+  font-size: var(--ds-t-h2);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ds-brass-hi);
+  text-shadow: 0 2px 0 #000, 0 0 12px rgba(255, 200, 90, 0.35);
+  background: linear-gradient(180deg, #5a1418, #2a080b);
+  border: 2px solid var(--ds-brass);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+.ds-label {
+  font-family: var(--ds-font-title);
+  font-size: var(--ds-t-label);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ds-brass);
+}
+.ds-num {
+  font-family: var(--ds-font-title);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-brass-hi);
+  text-shadow: 0 2px 0 #000;
+}
+
+/* ---------- FORGED BUTTON ---------- */
+.ds-btn {
+  --c-hi: var(--ds-brass-hi);
+  --c-mid: var(--ds-brass);
+  --c-lo: var(--ds-brass-lo);
+  --c-txt: #2a1204;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 22px;
+  font-family: var(--ds-font-title);
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-txt);
+  cursor: pointer;
+  border: 2px solid #1a0c06;
+  border-radius: var(--ds-r-sm);
+  background: linear-gradient(180deg, var(--c-hi) 0%, var(--c-mid) 48%, var(--c-lo) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.35),
+    0 4px 0 #120806,
+    0 8px 18px rgba(0, 0, 0, 0.6);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.ds-btn:hover:not(:disabled) { filter: brightness(1.12); }
+.ds-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 #120806, 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+.ds-btn:disabled { filter: grayscale(0.85) brightness(0.6); cursor: not-allowed; }
+.ds-btn--blood { --c-hi: #ff6b70; --c-mid: #c3141d; --c-lo: #5a060b; --c-txt: #fff3dc; text-shadow: 0 2px 0 #3a0306; }
+.ds-btn--iron { --c-hi: #6d6266; --c-mid: #3b3236; --c-lo: #1d1719; --c-txt: #f1e3c8; }
+.ds-btn--hero { min-height: 58px; padding: 0 40px; font-size: 1.2rem; border-radius: var(--ds-r-md); }
+.ds-btn--sm { min-height: 30px; padding: 0 12px; font-size: 0.7rem; }
+.ds-btn--pulse { animation: dsPulse 1.6s ease-in-out infinite; }
+@keyframes dsPulse {
+  0%, 100% { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #120806, 0 0 0 0 rgba(255, 80, 80, 0.55); }
+  50% { box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 #120806, 0 0 26px 6px rgba(255, 80, 80, 0.45); }
+}
+
+/* ---------- CHIP (resource / reward) ---------- */
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--ds-font-title);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--ds-brass-hi);
+  background: linear-gradient(180deg, #2b1f22, #120b0d);
+  border: 1.5px solid var(--ds-brass-lo);
+  box-shadow: inset 0 1px 0 rgba(255, 231, 163, 0.15);
+}
+.ds-chip img { width: 14px; height: 14px; }
+
+/* ---------- MEDALLION (round portrait) ---------- */
+.ds-medallion {
+  --rc: var(--ds-brass);
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 65%, #4a1d22, #120809 75%);
+  border: 3px solid var(--rc);
+  box-shadow: 0 0 0 2px #000, 0 0 14px color-mix(in srgb, var(--rc) 55%, transparent), var(--ds-depth-1);
+}
+.ds-medallion img { width: 118%; max-width: none; height: auto; transform: translateY(14%); }
+
+/* ---------- PEDESTAL (tabletop miniature base) ---------- */
+.ds-pedestal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ds-pedestal img { position: relative; z-index: 2; height: 100%; width: auto; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.8)); }
+.ds-pedestal::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 80%;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #6d5a4c, #2b211b 70%);
+  box-shadow: 0 4px 8px #000, inset 0 2px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- CARD (parchment unit card, mini) ---------- */
+.ds-card {
+  --rc: var(--ds-r-common);
+  position: relative;
+  width: 132px;
+  padding: 18px 8px 8px;
+  text-align: center;
+  border-radius: var(--ds-r-md);
+  color: var(--ds-ink);
+  background: linear-gradient(180deg, var(--ds-parch-hi), var(--ds-parch) 65%, var(--ds-parch-lo));
+  border: 3px solid var(--rc);
+  box-shadow: 0 0 0 2px #120806, 0 0 18px color-mix(in srgb, var(--rc) 45%, transparent), var(--ds-depth-2);
+}
+.ds-card__art { height: 112px; display: flex; align-items: flex-end; justify-content: center; }
+.ds-card__art img { max-height: 112px; width: auto; filter: drop-shadow(0 6px 8px rgba(40, 20, 8, 0.6)); }
+.ds-card__name { margin-top: 6px; font-family: var(--ds-font-title); font-size: 0.72rem; font-weight: 900; line-height: 1.15; }
+.ds-card__stars { color: #e8a100; font-size: 0.8rem; letter-spacing: 1px; text-shadow: 0 1px 0 #5a3500; }
+.ds-card__ribbon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 2px 0;
+  font-family: var(--ds-font-title);
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fff;
+  background: var(--rc);
+  border-radius: 6px 6px 0 0;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.ds-card--ghost { filter: brightness(0.25) saturate(0); opacity: 0.85; }
+.ds-r-common { --rc: var(--ds-r-common); }
+.ds-r-uncommon { --rc: var(--ds-r-uncommon); }
+.ds-r-rare { --rc: var(--ds-r-rare); }
+.ds-r-epic { --rc: var(--ds-r-epic); }
+.ds-r-legendary { --rc: var(--ds-r-legendary); }
+.ds-r-mythic { --rc: var(--ds-r-mythic); }
+
+/* ---------- METER (HP / progress bar) ---------- */
+.ds-meter {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #0c0708;
+  border: 1.5px solid var(--ds-brass-lo);
+  box-shadow: inset 0 2px 4px #000;
+  overflow: hidden;
+}
+.ds-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #ffe7a3, #d9962a 60%, #8a5410);
+  box-shadow: 0 0 10px rgba(255, 200, 90, 0.6);
+}

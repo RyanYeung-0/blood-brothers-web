@@ -1,4 +1,6 @@
 import './styles/main.css';
+import './styles/design-system.css';
+import './styles/screens.css';
 import { WARLORDS, FAMILIARS, ALL_TEMPLATES, TEMPLATE_BY_ID, RARITY_META, RARITY_ORDER } from './data/roster.js';
 import { FORMATIONS, FORMATIONS_BY_ID, ROW_INFO } from './data/formations.js';
 import { SKILLS, WARLORD_SKILLS_BY_CATEGORY } from './data/skills.js';
@@ -46,6 +48,7 @@ import { icon } from './ui/icons.js';
 import { renderFamiliarInspectorModal, renderFamiliarTile, renderFormationDiagram, renderRarityBadge } from './ui/renderHelpers.js';
 import { renderRitualsView } from './ui/ritualView.js';
 import { renderPvpView } from './ui/pvpSimView.js';
+import { playEvoCeremony } from './ui/evoCeremony.js';
 import { playPactCeremony } from './ui/pactCeremony.js';
 
 const rootEl = document.getElementById('app');
@@ -1738,13 +1741,18 @@ function bindEvents() {
     render();
   });
   rootEl.querySelector('#btn-do-evolve')?.addEventListener('click', () => {
+    const spawnBefore = state.roster.find((f) => f.uid === uiState.evoSpawnUid);
+    const seedInst = state.roster.find((f) => f.uid === uiState.evoSeedUid);
+    const beforeSnap = spawnBefore ? JSON.parse(JSON.stringify(spawnBefore)) : null;
+    const seedSnap = seedInst ? JSON.parse(JSON.stringify(seedInst)) : null;
     const res = performEvolution(state, uiState.evoSpawnUid, uiState.evoSeedUid);
     if (!res.ok) return showToast(res.error);
-    sfx.ritual();
-    showToast(`Evolved ${getDisplayName(res.result)} (${'★'.repeat(res.result.stars)})${res.preview.isMaxSeed ? ' — PE!' : ''}`);
     uiState.evoSpawnUid = null;
     uiState.evoSeedUid = null;
-    render();
+    playEvoCeremony({ before: beforeSnap, seed: seedSnap, after: res.result, isPE: res.preview.isMaxSeed }).then(() => {
+      uiState.evoSpawnUid = res.result.uid;
+      render();
+    });
   });
   rootEl.querySelector('#btn-pick-bb-master')?.addEventListener('click', () => {
     uiState.unitPicker = { mode: 'bb_master' };
@@ -1884,6 +1892,19 @@ function bindEvents() {
   });
   rootEl.querySelector('#btn-scout-rivals')?.addEventListener('click', () => {
     uiState.rivalScoutSeed = (uiState.rivalScoutSeed || 0) + 1;
+    uiState.rivalPick = 0;
+    sfx.step();
+    render();
+  });
+  rootEl.querySelectorAll('[data-pick-rival]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.rivalPick = Number(btn.dataset.pickRival) || 0;
+      sfx.step();
+      render();
+    });
+  });
+  rootEl.querySelector('#btn-toggle-chests')?.addEventListener('click', () => {
+    uiState.showChestTrack = !uiState.showChestTrack;
     sfx.step();
     render();
   });
