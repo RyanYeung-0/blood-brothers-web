@@ -325,8 +325,7 @@ function renderEmpowerTab(state, uiState) {
               return `
                 <button class="bbr-emp-orb-card" data-emp-stage="${k}:1" style="--stat-c:${col}" ${disabled ? 'disabled' : ''}>
                   <span class="bbr-orb-bag">Bag ${avail}</span>
-                  <span class="bbr-orb-sphere">${icon(ico)}</span>
-                  <span class="bbr-orb-lbl">${lbl}</span>
+                  <img src="./art/ui/crystal_${k}.webp" alt="${lbl} Crystal" class="bbr-orb-art" />
                   <span class="bbr-orb-sock">${proj}/100</span>
                 </button>`;
             })

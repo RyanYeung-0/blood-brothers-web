@@ -646,3 +646,188 @@
 .bbr-warlord-sash { top: 32% !important; }
 .bbr-evo-unit.is-seed { transform: none !important; }
 .bbr-evo-connector { bottom: 54px !important; }
+
+/* ==========================================================
+   HOME LANDING (r01.jpg) · 3x3 MORE MENU (r02.jpg) ·
+   ILLUSTRATED CRYSTAL ORBS · ZERO-DEAD-SPACE FORMATION (r05.jpg)
+   ========================================================== */
+
+/* --- HOME / Landing Page (r01.jpg) --- */
+.bbr-home-cabinet {
+  display: flex !important;
+  flex-direction: column;
+  background: linear-gradient(180deg, #6b0e07, #3d0503) !important;
+}
+.bbr-home-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 10px 22px !important;
+}
+.bbr-home-cols {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.bbr-home-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.bbr-home-hero .bbr-oval-pad::before { width: 130px; height: 32px; bottom: -2px; }
+.bbr-home-fig {
+  height: 295px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.55));
+}
+.bbr-home-orb {
+  position: absolute; left: 4px; bottom: 20px; z-index: 4;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 900 18px/1 var(--bb-serif); color: #3a1f02;
+  background: radial-gradient(circle at 35% 30%, #fff3be, #e0a937 52%, #7a4a0c 100%);
+  border: 2.5px solid #241002;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+}
+.bbr-home-stars {
+  margin-top: -10px; position: relative; z-index: 4;
+  font-size: 18px; letter-spacing: 1px; color: #ffd65a;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+.bbr-home-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bbr-profile-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #544b44, #332d28);
+  border: 2px solid #241d18;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.25), 0 4px 10px rgba(0, 0, 0, 0.45);
+  color: #f6ede0;
+}
+.bbr-prof-kicker { font: 700 11px/1 var(--bb-serif); color: #c8bcb0; }
+.bbr-prof-name { font: 800 16px/1.15 var(--bb-serif); color: #fff; text-align: center; margin: 2px 0 4px; }
+.bbr-prof-lv { font: 700 13px/1 var(--bb-text); color: #e8dcc8; margin-bottom: 5px; }
+.bbr-prof-row { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+.bbr-prof-ico { width: 16px; height: 16px; color: #ffe082; display: grid; place-items: center; flex: none; }
+.bbr-prof-bar {
+  position: relative; flex: 1; height: 14px; border-radius: 7px; overflow: hidden;
+  background: #1a1411; border: 1px solid #0e0a08;
+}
+.bbr-prof-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+.bbr-prof-bar i.is-xp { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.bbr-prof-bar i.is-en { background: linear-gradient(90deg, #ca8a04, #facc15); }
+.bbr-prof-bar i.is-mo { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+.bbr-prof-bar span {
+  position: relative; z-index: 1; display: block; text-align: right; padding-right: 5px;
+  font: 700 10.5px/14px var(--bb-text); color: #fff; text-shadow: 0 1px 2px #000;
+}
+.bbr-home-stack { display: flex; flex-direction: column; gap: 7px; }
+.bbr-home-btn {
+  position: relative; width: 100%; min-height: 44px; padding: 8px 12px;
+  border-radius: 6px; cursor: pointer;
+  background: linear-gradient(180deg, #b82920 0%, #7d110a 52%, #4d0704 100%);
+  border: 2px solid #2b0402;
+  box-shadow: inset 0 1px 0 rgba(255, 190, 170, 0.4), 0 3px 6px rgba(0, 0, 0, 0.55);
+  color: #fff3df; font: 800 16px/1 var(--bb-serif);
+  text-shadow: 0 1px 2px #000;
+  transition: filter 0.12s, transform 0.08s;
+}
+.bbr-home-btn.is-primary {
+  background: linear-gradient(180deg, #d8382c 0%, #96160e 52%, #5c0905 100%);
+  border-color: #c9a227;
+}
+.bbr-home-btn:hover { filter: brightness(1.12); }
+.bbr-home-btn:active { transform: scale(0.97); }
+.bbr-home-badge {
+  position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 50%; background: #dc2626; color: #fff; border: 1.5px solid #fff3df;
+  font: 800 11px/17px var(--bb-text); text-align: center;
+}
+.bbr-home-footer {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: linear-gradient(180deg, #5c0b06, #360503);
+  border-top: 2px solid #240302;
+}
+.bbr-home-tab {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; border: 0; border-right: 1px solid rgba(255, 200, 160, 0.16);
+  background: none; color: #f6e7d0; font: 700 13px/1 var(--bb-serif); cursor: pointer;
+}
+.bbr-home-tab:last-child { border-right: 0; }
+.bbr-home-tab:hover { background: rgba(255, 255, 255, 0.08); }
+.bbr-wordmark-bar, .bbr-wordmark {
+  text-align: center;
+  padding: 6px 8px 8px;
+  background: linear-gradient(180deg, #420603, #240302);
+  color: #120201;
+  font: 900 22px/1 var(--bb-serif);
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 10px rgba(210, 30, 20, 0.65), 0 1px 0 rgba(255, 120, 100, 0.25);
+}
+.bbr-wordmark {
+  background: none; margin-top: auto; padding-top: 16px;
+  color: #4d0a06; text-shadow: none; opacity: 0.55;
+}
+
+/* --- 3x3 Parchment More Menu (r02.jpg) --- */
+.bbr-more-stage {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 28px 18px 20px !important;
+}
+.bbr-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+  margin: auto 0;
+}
+.bbr-more-item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 6px; border: 0; border-radius: 10px;
+  background: transparent; color: #4e2d16; cursor: pointer;
+  transition: transform 0.1s, background 0.12s;
+}
+.bbr-more-item:hover { background: rgba(78, 45, 22, 0.1); transform: translateY(-2px); }
+.bbr-more-item:active { transform: scale(0.95); }
+.bbr-more-ico { width: 48px; height: 48px; display: grid; place-items: center; color: #543118; }
+.bbr-more-ico svg { width: 42px; height: 42px; filter: drop-shadow(0 2px 1px rgba(255, 245, 225, 0.5)); }
+.bbr-more-lbl { font: 800 14px/1.1 var(--bb-serif); color: #3a1f0d; letter-spacing: 0.04em; }
+.bbr-more-badge {
+  position: absolute; top: 4px; right: 10px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: #9a140c; color: #fff3df; border: 1.5px solid #eae3d5;
+  font: 800 11px/17px var(--bb-text); text-align: center;
+}
+
+/* --- Official Illustrated Crystal Orbs (Ref 3) --- */
+.bbr-orb-art {
+  width: 100%;
+  max-width: 64px;
+  height: 70px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.7));
+}
+.bbr-emp-orb-card { padding: 4px 2px 5px !important; gap: 2px !important; }
+
+/* --- Zero-Dead-Space Formation Stage (r05.jpg) --- */
+.bbr-stage.is-full {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(100dvh - 68px);
+}
+.bbr-stage.is-full .bbr-brigade-cols {
+  flex: 1;
+  align-content: center;
+  margin: 8px 0 !important;
+}
+.bbr-stage.is-full .bbr-col { justify-content: space-around; padding: 8px 2px; }
+.bbr-stage.is-full .bbr-unit-cell img { height: 90px !important; }
+.bbr-stage.is-full .bbr-unit-cell.is-reserve img { height: 78px !important; }

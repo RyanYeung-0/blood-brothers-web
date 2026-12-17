@@ -63,7 +63,7 @@ export function generateZoneMap(realmIdx, zoneIdx) {
     zoneIdx,
     realm,
     zone,
-    mapImgSrc: realm.isoMap || './art/maps/iso_midlands.webp',
+    mapImgSrc: zone.isoMap || zone.bg || realm.isoMap || './art/maps/iso_midlands.webp',
     nodes,
   };
 }

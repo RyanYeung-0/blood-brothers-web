@@ -90,6 +90,7 @@ const STAGE_PIN_LAYOUTS = [
 
 const uiState = {
   selectedWarlordId: WARLORDS[0].id,
+  showHomeLanding: true,
   sheet: null, // null | 'menu' | 'map' | 'battle' | 'event' | 'home'
   menuView: 'hub', // 'hub' | 'brigade' | 'pacts' | 'evolution' | 'blood_brothers' | 'empower' | 'train' | 'skills' | 'camp'
   mapSelectedRealm: 0,
@@ -425,93 +426,40 @@ function countEvolvablePairs() {
 
 function renderMenuHub() {
   const wl = state.roster.find((f) => f.uid === state.warlordUid);
-  const wlTpl = TEMPLATE_BY_ID[wl.templateId];
   const evoPairs = countEvolvablePairs();
   const totalCrystals = Object.values(state.crystals || {}).reduce((a, b) => a + b, 0);
   const freeDraws = state.freePactDraws || 0;
+  const pactBadge = freeDraws > 0 ? freeDraws : (state.pactMarks || 0);
 
-  const tiles = [
-    {
-      id: 'brigade',
-      feature: './art/familiars/spartacus_rebel_gladiator_ii.webp',
-      label: 'Brigade & Formations',
-      ico: 'shield',
-      badge: `${state.brigade.filter(Boolean).length}/5 Ready`,
-      cls: '',
-    },
-    {
-      id: 'pacts',
-      feature: './art/familiars/princeps_angel_of_doom_ii.webp',
-      label: 'Pact Summon',
-      ico: 'crown',
-      badge: freeDraws > 0 ? `Free ×${freeDraws}` : `${state.pactMarks} Marks · ${state.bloodCoins} BC`,
-      cls: freeDraws > 0 ? 'tile-crimson-glow tile-free-pulse' : 'tile-crimson-glow',
-    },
-    {
-      id: 'evolution',
-      feature: './art/familiars/sigiled_skeleton_axeman_ii.webp',
-      label: 'Evolution',
-      ico: 'sparkles',
-      badge: evoPairs > 0 ? `${evoPairs} Ready` : 'Spawn + Seed',
-      cls: evoPairs > 0 ? 'tile-gold-glow' : '',
-    },
-    {
-      id: 'blood_brothers',
-      feature: './art/familiars/anubis_keeper_of_the_dead_ii.webp',
-      label: 'Blood Brothers',
-      ico: 'blood',
-      badge: `${(state.shades || 0) + (state.sanguineShades || 0)} Shades`,
-      cls: '',
-    },
-    {
-      id: 'empower',
-      feature: './art/familiars/freyja_earth_goddess_ii.webp',
-      label: 'Empower',
-      ico: 'flame',
-      badge: `${totalCrystals} Crystals`,
-      cls: '',
-    },
-    {
-      id: 'train',
-      feature: './art/familiars/thor_god_of_lightning_ii.webp',
-      label: 'Merge XP',
-      ico: 'xp',
-      badge: 'Level Up',
-      cls: '',
-    },
-    {
-      id: 'skills',
-      feature: './art/familiars/ortlinde_silent_valkyrie_ii.webp',
-      label: 'Warlord Skills',
-      ico: 'sword',
-      badge: '3 Medallions',
-      cls: '',
-    },
-    {
-      id: 'camp',
-      label: 'Warlord Camp',
-      ico: 'home',
-      feature: wlTpl.img,
-      badge: `Lv ${wl.level} ${wlTpl.shortName}`,
-      cls: 'tile-warlord-portrait',
-    },
+  const items = [
+    { id: 'brigade', label: 'Band', ico: 'shield', badge: '' },
+    { id: 'pacts', label: 'Forge Pact', ico: 'crown', badge: pactBadge > 0 ? String(pactBadge) : '' },
+    { id: 'evolution', label: 'Evolution', ico: 'sparkles', badge: evoPairs > 0 ? String(evoPairs) : '' },
+    { id: 'blood_brothers', label: 'Sacrifice', ico: 'blood', badge: '' },
+    { id: 'empower', label: 'Empower', ico: 'flame', badge: totalCrystals > 0 ? String(totalCrystals) : '' },
+    { id: 'train', label: 'Merge XP', ico: 'xp', badge: '' },
+    { id: 'skills', label: 'Skills', ico: 'sword', badge: '' },
+    { id: 'camp', label: 'Profile', ico: 'home', badge: `Lv${wl.level}` },
+    { id: 'landing', label: 'Home', ico: 'scroll', badge: '' },
   ];
 
   return `
-    <div class="command-hub-grid">
-      ${tiles
-        .map(
-          (t) => `
-          <button class="hub-icon-tile hub-banner hb-${t.id} ${t.cls}" data-menu-tile="${t.id}">
-            ${t.feature ? `<img class="hub-feature" src="${t.feature}" alt="" loading="lazy" />` : ''}
-            <div class="hub-tile-art">${icon(t.ico)}</div>
-            <div class="hub-banner-text">
-              <span class="hub-tile-label">${t.label}</span>
-              <span class="hub-tile-badge ${t.id === 'pacts' && freeDraws > 0 ? 'badge-free' : ''}">${t.badge}</span>
-            </div>
-          </button>`
-        )
-        .join('')}
+    <div class="bbr-screen">
+      <div class="bbr-stage is-full bbr-more-stage">
+        <div class="bbr-more-grid">
+          ${items
+            .map(
+              (t) => `
+              <button class="bbr-more-item" data-menu-tile="${t.id}">
+                ${t.badge ? `<span class="bbr-more-badge">${t.badge}</span>` : ''}
+                <span class="bbr-more-ico">${icon(t.ico)}</span>
+                <span class="bbr-more-lbl">${t.label}</span>
+              </button>`
+            )
+            .join('')}
+        </div>
+        <div class="bbr-wordmark">BLOOD BROTHERS</div>
+      </div>
     </div>
   `;
 }
@@ -1166,6 +1114,79 @@ function render() {
   }
 
   const sceneBg = zone?.bg || realm?.bg || './art/bg/road01.webp';
+
+  if (uiState.showHomeLanding && !uiState.sheet) {
+    const freeDraws = state.freePactDraws || 0;
+    const pactCount = freeDraws > 0 ? freeDraws : (state.pactMarks || 0);
+    const evoCount = countEvolvablePairs();
+    const morale = Math.max(1, state.morale ?? 3);
+    rootEl.innerHTML = `
+      <div class="cabinet-backdrop">
+        <div class="cabinet-bg-fill" style="background-image:url('${sceneBg}')"></div>
+        <div class="game-cabinet bbr-home-cabinet">
+          <header class="sheet-header bb-banner bbr-home-hdr">
+            <span style="width:38px"></span>
+            <h2 class="sheet-title">HOME</h2>
+            <button class="bb-sq-btn" id="btn-home-sfx" title="Toggle Sound">${sfx.muted ? icon('soundOff', 'svg-ico-sm') : icon('soundOn', 'svg-ico-sm')}</button>
+          </header>
+
+          <div class="bbr-stage bbr-home-stage">
+            <div class="bbr-home-cols">
+              <div class="bbr-home-hero" data-inspect-uid="${wl.uid}">
+                <div class="bbr-oval-pad">
+                  <img src="${wlTpl.img}" alt="${wlTpl.name}" class="bbr-home-fig" />
+                </div>
+                <span class="bbr-home-orb">WL</span>
+                <div class="bbr-home-stars">★★★★</div>
+              </div>
+
+              <div class="bbr-home-right">
+                <div class="bbr-profile-box">
+                  <div class="bbr-prof-kicker">Profile</div>
+                  <div class="bbr-prof-name">${wlTpl.shortName}</div>
+                  <div class="bbr-prof-lv">Level: <strong>${wl.level}</strong></div>
+                  <div class="bbr-prof-row">
+                    <span class="bbr-prof-ico">${icon('xp', 'svg-ico-sm')}</span>
+                    <div class="bbr-prof-bar"><i class="is-xp" style="width:${xpPct}%"></i><span>${wl.xp}/${xpNeed}</span></div>
+                  </div>
+                  <div class="bbr-prof-row">
+                    <span class="bbr-prof-ico">${icon('bolt', 'svg-ico-sm')}</span>
+                    <div class="bbr-prof-bar"><i class="is-en" style="width:${enPct}%"></i><span>${state.energy}/${state.maxEnergy}</span></div>
+                  </div>
+                  <div class="bbr-prof-row">
+                    <span class="bbr-prof-ico">${icon('flame', 'svg-ico-sm')}</span>
+                    <div class="bbr-prof-bar"><i class="is-mo" style="width:${Math.min(100, morale * 33.4)}%"></i><span>${morale}/3</span></div>
+                  </div>
+                </div>
+
+                <div class="bbr-home-stack">
+                  <button class="bbr-home-btn is-primary" data-home-action="resume">Resume</button>
+                  <button class="bbr-home-btn" data-home-action="pacts">
+                    Forge Pact${pactCount > 0 ? `<b class="bbr-home-badge">${pactCount}</b>` : ''}
+                  </button>
+                  <button class="bbr-home-btn" data-home-action="rituals">
+                    Blood Brothers${evoCount > 0 ? `<b class="bbr-home-badge">${evoCount}</b>` : ''}
+                  </button>
+                  <button class="bbr-home-btn" data-home-action="more">More</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bbr-home-footer">
+            <button class="bbr-home-tab" data-home-action="info">${icon('scroll', 'svg-ico-sm')} Info</button>
+            <button class="bbr-home-tab" data-home-action="wagon">${icon('shield', 'svg-ico-sm')} Band</button>
+            <button class="bbr-home-tab" data-home-action="resume">${icon('map', 'svg-ico-sm')} Board</button>
+          </div>
+          <div class="bbr-wordmark-bar">BLOOD BROTHERS</div>
+        </div>
+        ${inspectInst ? renderFamiliarInspectorModal(inspectInst) : ''}
+      </div>
+    `;
+    bindEvents();
+    return;
+  }
+
   rootEl.innerHTML = `
     <div class="cabinet-backdrop">
       <div class="cabinet-bg-fill" style="background-image:url('${sceneBg}')"></div>
@@ -1588,10 +1609,49 @@ function bindEvents() {
     });
   });
 
-  // Icon-Tile Menu Hub
+  // HOME Landing actions (r01.jpg)
+  rootEl.querySelector('#btn-home-sfx')?.addEventListener('click', () => {
+    sfx.muted = !sfx.muted;
+    render();
+  });
+  rootEl.querySelectorAll('[data-home-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.homeAction;
+      sfx.step();
+      uiState.showHomeLanding = false;
+      if (act === 'resume') {
+        uiState.sheet = null;
+      } else if (act === 'pacts') {
+        uiState.sheet = 'menu';
+        uiState.menuView = 'pacts';
+      } else if (act === 'rituals') {
+        uiState.sheet = 'menu';
+        uiState.menuView = 'evolution';
+        uiState.ritualMode = 'evolution';
+      } else if (act === 'more') {
+        uiState.sheet = 'menu';
+        uiState.menuView = 'hub';
+      } else if (act === 'info') {
+        uiState.sheet = 'home';
+      } else if (act === 'wagon') {
+        uiState.sheet = 'menu';
+        uiState.menuView = 'brigade';
+      }
+      render();
+    });
+  });
+
+  // Icon-Tile Menu Hub (3x3 parchment menu)
   rootEl.querySelectorAll('[data-menu-tile]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tileId = btn.dataset.menuTile;
+      if (tileId === 'landing') {
+        uiState.sheet = null;
+        uiState.showHomeLanding = true;
+        sfx.step();
+        render();
+        return;
+      }
       uiState.menuView = tileId;
       if (['evolution', 'blood_brothers', 'empower', 'train'].includes(tileId)) {
         uiState.ritualMode = tileId;

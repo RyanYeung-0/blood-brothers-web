@@ -48,6 +48,7 @@ export const REALMS = [
       {
         id: 'wm_1',
         name: 'Bone Meadow',
+        bg: './art/bg/fog01.webp',
         wikiFlavor: 'A great war here a century past claimed many lives.',
         areaArt: './art/maps/bone_meadow0.webp',
         levelRange: [1, 8],
@@ -69,6 +70,7 @@ export const REALMS = [
       {
         id: 'wm_2',
         name: 'Blackhill',
+        bg: './art/bg/mountain01.webp',
         wikiFlavor: 'Village that fills the granaries of Uragan.',
         areaArt: './art/maps/blackhill0.webp',
         levelRange: [8, 12],
@@ -89,6 +91,7 @@ export const REALMS = [
       {
         id: 'wm_3',
         name: 'Lake Vandassia',
+        bg: './art/bg/forest01.webp',
         wikiFlavor: 'A misty lakeside crossroads patrolled by cursed sentinels.',
         areaArt: './art/maps/lake_vandassia0.webp',
         levelRange: [12, 16],
@@ -109,6 +112,7 @@ export const REALMS = [
       {
         id: 'wm_4',
         name: 'Darkwood Crossing',
+        bg: './art/bg/forest02.webp',
         wikiFlavor: 'Twisted timberland haunted by flame constructs and beasts.',
         areaArt: './art/maps/bone_meadow0.webp',
         levelRange: [15, 19],
@@ -126,6 +130,7 @@ export const REALMS = [
       {
         id: 'wm_5',
         name: 'Barrow of the Horned',
+        bg: './art/bg/halloween01.webp',
         wikiFlavor: 'Ancient crypt sealing the gate to the West Lowlands.',
         areaArt: './art/maps/blackhill0.webp',
         levelRange: [18, 24],
@@ -160,6 +165,7 @@ export const REALMS = [
       {
         id: 'wl_1',
         name: 'Ubo Abo Bog',
+        bg: './art/bg/swamp01.webp',
         wikiFlavor: 'A peat bog dotted with deep, murky pools.',
         areaArt: './art/maps/ubo_abo_bog0.webp',
         levelRange: [22, 28],
@@ -177,6 +183,7 @@ export const REALMS = [
       {
         id: 'wl_2',
         name: 'Zam Bam Jungle',
+        bg: './art/bg/forest02.webp',
         wikiFlavor: 'Canopy labyrinth teeming with swift shadow hunters.',
         areaArt: './art/maps/zam_bam_jungle0.webp',
         levelRange: [28, 34],
@@ -191,6 +198,7 @@ export const REALMS = [
       {
         id: 'wl_3',
         name: "Zuo'O Marsh",
+        bg: './art/bg/swamp01.webp',
         wikiFlavor: 'Sunken ruins echoing with banshee wails.',
         areaArt: './art/maps/ubo_abo_bog0.webp',
         levelRange: [32, 38],
@@ -205,6 +213,7 @@ export const REALMS = [
       {
         id: 'wl_4',
         name: 'Mire of Whispers',
+        bg: './art/bg/fog01.webp',
         wikiFlavor: 'Cursed marshland where succubi lure lost captains.',
         areaArt: './art/maps/zam_bam_jungle0.webp',
         levelRange: [36, 42],
@@ -219,6 +228,7 @@ export const REALMS = [
       {
         id: 'wl_5',
         name: 'Fort Gad Rad',
+        bg: './art/bg/castle01.webp',
         wikiFlavor: 'Iron fortress guarding the descent into the Underworld.',
         areaArt: './art/maps/fort_gad_rad0.webp',
         levelRange: [40, 48],
@@ -253,6 +263,7 @@ export const REALMS = [
       {
         id: 'wu_1',
         name: 'Hellfire Gorge',
+        bg: './art/bg/cave01.webp',
         wikiFlavor: 'An iron bridge spans the river of lava below.',
         areaArt: './art/maps/hellfire_gorge0.webp',
         levelRange: [45, 52],
@@ -270,6 +281,7 @@ export const REALMS = [
       {
         id: 'wu_2',
         name: 'Cinder Vaults',
+        bg: './art/bg/cave02.webp',
         wikiFlavor: 'Ash-choked tunnels patrolled by soul-hunting knights.',
         areaArt: './art/maps/hellfire_gorge0.webp',
         levelRange: [50, 58],
@@ -284,6 +296,7 @@ export const REALMS = [
       {
         id: 'wu_3',
         name: 'Bilgen',
+        bg: './art/bg/ruins01.webp',
         wikiFlavor: 'Subterranean cavern town frozen in eerie blue frost.',
         areaArt: './art/maps/bilgen0.webp',
         levelRange: [56, 62],
@@ -298,6 +311,7 @@ export const REALMS = [
       {
         id: 'wu_4',
         name: 'Obsidian Spire',
+        bg: './art/bg/castle02.webp',
         wikiFlavor: 'Necromantic watchtower rising from molten stone.',
         areaArt: './art/maps/bilgen0.webp',
         levelRange: [60, 68],
@@ -312,6 +326,7 @@ export const REALMS = [
       {
         id: 'wu_5',
         name: 'Throne of Bones',
+        bg: './art/bg/abyss_cathedral.webp',
         wikiFlavor: 'Domain of the undead monarch who guards the eastern ascent.',
         areaArt: './art/maps/hellfire_gorge0.webp',
         levelRange: [65, 72],
