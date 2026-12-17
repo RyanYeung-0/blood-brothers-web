@@ -1,0 +1,648 @@
+/* ==========================================================
+   BLOOD BROTHERS AUTHENTIC REPLICA + ENHANCEMENT
+   Derived directly from the 7 original BB reference screens:
+   - Crimson lacquer header + blood-splattered torn edges
+   - Pale misty cloudy parchment stage (#e7dfd0 -> #cfc5b0)
+   - Bold black oval shadows & black isometric rings/lines
+   - Deep blood-red lacquer lower tray (#6b0e07 -> #4e0804)
+   - Split Cost + Confirm pill bar
+   - 4-column face-crop familiar grid (crimson/gold borders)
+   - 5-column Empower crystal orbs + cream count boxes
+   ========================================================== */
+
+:root {
+  --bbr-red-hi: #8a140b;
+  --bbr-red-mid: #6b0e07;
+  --bbr-red-lo: #480703;
+  --bbr-parch-1: #eae3d5;
+  --bbr-parch-2: #d6ccba;
+  --bbr-parch-3: #c2b69f;
+  --bbr-ink: #1a110b;
+  --bbr-splatter-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16' preserveAspectRatio='none'><path d='M0,0 L240,0 L240,6 Q232,12 224,7 T206,11 T188,6 T168,12 T150,7 T132,13 T114,6 T94,11 T76,7 T56,12 T38,6 T18,11 Q8,13 0,7 Z' fill='%235a0a05'/><circle cx='28' cy='13' r='1.6' fill='%236b0e07'/><circle cx='84' cy='14' r='1.3' fill='%236b0e07'/><circle cx='144' cy='14' r='1.8' fill='%236b0e07'/><circle cx='198' cy='13' r='1.4' fill='%236b0e07'/><circle cx='226' cy='14' r='1.2' fill='%236b0e07'/></svg>");
+  --bbr-splatter-bot: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16' preserveAspectRatio='none'><path d='M0,16 L240,16 L240,10 Q230,4 220,9 T202,5 T184,10 T164,4 T146,9 T126,3 T108,10 T88,5 T70,9 T50,4 T32,10 T14,5 Q6,3 0,9 Z' fill='%236b0e07'/><circle cx='20' cy='3' r='1.5' fill='%236b0e07'/><circle cx='62' cy='2' r='1.7' fill='%236b0e07'/><circle cx='118' cy='2' r='1.4' fill='%236b0e07'/><circle cx='176' cy='3' r='1.8' fill='%236b0e07'/><circle cx='216' cy='2' r='1.3' fill='%236b0e07'/></svg>");
+}
+
+/* ---------- Sheet window: authentic deep blood-red lacquer ---------- */
+.sheet-window {
+  background: linear-gradient(180deg, #6b0e07 0%, #580a05 55%, #440603 100%) !important;
+  border: 2px solid #1e0302 !important;
+  outline: none !important;
+  border-radius: 4px !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.92) !important;
+}
+.sheet-header.bb-banner {
+  background: linear-gradient(180deg, #7d110a 0%, #5a0a05 100%) !important;
+  box-shadow: none !important;
+  min-height: 52px !important;
+  padding: 6px 10px !important;
+}
+.sheet-header.bb-banner .sheet-title {
+  color: #e8c9b0 !important;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 190, 140, 0.25) !important;
+}
+.bb-sq-btn {
+  border-radius: 50% !important;
+  width: 38px !important; height: 38px !important;
+  background: radial-gradient(circle at 38% 30%, #c83228, #7a1009 65%, #3d0503) !important;
+  border: 2px solid #2b0402 !important;
+  box-shadow: inset 0 2px 3px rgba(255, 180, 160, 0.4), 0 2px 6px rgba(0, 0, 0, 0.7) !important;
+}
+.sheet-body {
+  padding: 0 !important;
+  background: linear-gradient(180deg, #6b0e07 0%, #4d0804 100%);
+}
+/* Non-replica sheets still get comfortable padding */
+.sheet-body > :not(.bbr-screen):not(.ritual-tabs-bar):not(.vs-arena) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+.sheet-body > .command-hub-grid,
+.sheet-body > .pact-shrine,
+.sheet-body > .wl-skills-scene {
+  padding: 12px 12px 18px;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* ---------- Pale Misty Cloudy Parchment Stage (Ref 1, 3, 4, 6) ---------- */
+.bbr-stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 22% 28%, rgba(255, 255, 255, 0.55) 0%, transparent 48%),
+    radial-gradient(ellipse at 78% 65%, rgba(120, 108, 92, 0.34) 0%, transparent 52%),
+    radial-gradient(ellipse at 52% 18%, rgba(155, 142, 124, 0.28) 0%, transparent 45%),
+    var(--bb-noise),
+    linear-gradient(180deg, var(--bbr-parch-1) 0%, var(--bbr-parch-2) 55%, var(--bbr-parch-3) 100%);
+  color: var(--bbr-ink);
+  padding: 20px 12px 24px;
+  overflow: hidden;
+}
+.bbr-stage::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 14px;
+  background: var(--bbr-splatter-top) repeat-x top / 240px 14px;
+  pointer-events: none; z-index: 3;
+}
+.bbr-stage::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 15px;
+  background: var(--bbr-splatter-bot) repeat-x bottom / 240px 15px;
+  pointer-events: none; z-index: 3;
+}
+.bbr-stage.is-full {
+  min-height: calc(100dvh - 70px);
+  padding-bottom: 18px;
+}
+.bbr-stage.is-full::after { display: none; }
+
+/* Bold black oval miniature ground shadow */
+.bbr-oval-pad {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bbr-oval-pad::before {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 84%;
+  height: 22px;
+  border-radius: 50%;
+  background: #080605;
+  z-index: 0;
+}
+.bbr-oval-pad img {
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+}
+
+/* ---------- Deep Red Lacquer Lower Tray ---------- */
+.bbr-tray {
+  background: linear-gradient(180deg, #6b0e07 0%, #540904 100%);
+  padding: 8px 10px 14px;
+  color: #f6e7d0;
+}
+
+/* ---------- Split Cost + Confirm Pill Bar (Ref 4 & 6) ---------- */
+.bbr-cost-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid #2b0402;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  margin: 0 0 10px;
+  min-height: 44px;
+}
+.bbr-cost-left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  background: linear-gradient(180deg, #e2d8c7, #c2b6a2);
+  color: #1c120c;
+  font: 700 14px/1.1 var(--bb-text);
+}
+.bbr-cost-left strong {
+  font: 800 16px/1 var(--bb-serif);
+  font-variant-numeric: tabular-nums;
+}
+.bbr-cost-confirm {
+  min-width: 112px;
+  padding: 6px 18px;
+  border: 0;
+  border-left: 2px solid #2b0402;
+  background: linear-gradient(180deg, #e04c3e 0%, #a81c14 55%, #6e0e08 100%);
+  color: #fff6e6;
+  font: 800 15px/1 var(--bb-serif);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-shadow: 0 1px 2px #000;
+  transition: filter 0.12s, transform 0.08s;
+}
+.bbr-cost-confirm:hover:not(:disabled) { filter: brightness(1.12); }
+.bbr-cost-confirm:active:not(:disabled) { transform: scale(0.97); }
+.bbr-cost-confirm:disabled {
+  background: linear-gradient(180deg, #6e635d, #423a36);
+  color: #c2b6ae;
+  cursor: not-allowed;
+}
+
+/* ---------- 4-Column Face-Crop Familiar Grid (Ref 4 & 6) ---------- */
+.bbr-face-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.bbr-face-card {
+  position: relative;
+  aspect-ratio: 1.15 / 1;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #8a1c14, #3a0604 85%);
+  border: 2px solid #2e0503;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s, filter 0.12s;
+}
+.bbr-face-card:hover { filter: brightness(1.1); }
+.bbr-face-card:active { transform: scale(0.96); }
+.bbr-face-card.is-base {
+  border: 3px solid #ff3b30;
+  box-shadow: 0 0 0 1px #fff, 0 0 10px rgba(255, 59, 48, 0.8);
+}
+.bbr-face-card.is-seed, .bbr-face-card.selected {
+  border: 3px solid #f0c254;
+  box-shadow: 0 0 0 1px #3a2304, 0 0 10px rgba(240, 194, 84, 0.85);
+}
+.bbr-face-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  transform: scale(1.22);
+}
+.bbr-face-orb {
+  position: absolute;
+  left: 3px;
+  bottom: 18px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 800 10px/1 var(--bb-serif);
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ft-c) 50%, #fff), var(--ft-c) 55%, #1a0806 100%);
+  border: 1.5px solid #120604;
+  text-shadow: 0 1px 1px #000;
+}
+.bbr-face-lv {
+  position: absolute;
+  left: 3px;
+  bottom: 2px;
+  font: 800 13px/1 var(--bb-serif);
+  color: #fff;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+  font-variant-numeric: tabular-nums;
+}
+.bbr-face-tag {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffe7a1;
+  font: 800 10px/1.2 var(--bb-text);
+}
+
+/* ---------- Bottom Gold Footer Bar (Ref 4 & 6) ---------- */
+.bbr-gold-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 200, 160, 0.16);
+}
+.bbr-gold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #2b0704;
+  border: 1.5px solid #160201;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+  color: #ffe7a1;
+  font: 800 14px/1 var(--bb-serif);
+  font-variant-numeric: tabular-nums;
+}
+.bbr-gold-pill img { width: 18px; height: 18px; }
+
+/* ---------- Ritual Subtabs inside Red Header Seam ---------- */
+.ritual-tabs-bar {
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  background: #560904;
+  border-bottom: 1px solid #300402;
+}
+.ritual-tab-btn {
+  min-height: 44px !important;
+  background: #3d0603 !important;
+  border-color: #8a241c !important;
+  color: #f0d8c0 !important;
+}
+.ritual-tab-btn.active {
+  background: linear-gradient(180deg, #f3e6cf, #d2c1a4) !important;
+  color: #3a0804 !important;
+  border-color: #240402 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ---------- BRIGADE / FORMATION REPLICA (Ref 1 & 5) ---------- */
+.bbr-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+.bbr-form-title {
+  font: 800 20px/1.1 var(--bb-serif);
+  color: #1a110b;
+}
+.bbr-form-arrow {
+  width: 34px; height: 34px; border: 0; background: none; cursor: pointer;
+  color: #4a2a16; font-size: 20px; display: grid; place-items: center;
+}
+.bbr-form-arrow:hover { color: #8a140b; transform: scale(1.12); }
+.bbr-form-svg-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 8px;
+}
+.bbr-form-svg {
+  width: 100%;
+  max-width: 340px;
+  height: 78px;
+  overflow: visible;
+}
+.bbr-brigade-cols {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: 4px 0 14px;
+}
+.bbr-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border-right: 1px dashed rgba(60, 42, 26, 0.45);
+}
+.bbr-col:last-child { border-right: 0; }
+.bbr-swap-glyph {
+  font-size: 11px;
+  line-height: 0.85;
+  color: rgba(60, 42, 26, 0.55);
+  user-select: none;
+}
+.bbr-unit-cell {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  padding: 2px 0;
+  border-radius: 6px;
+  transition: transform 0.1s;
+}
+.bbr-unit-cell:hover { transform: translateY(-2px); }
+.bbr-unit-cell.selected {
+  background: rgba(138, 20, 11, 0.16);
+  box-shadow: inset 0 0 0 2px #8a140b;
+}
+.bbr-unit-cell .bbr-oval-pad::before { width: 78%; height: 14px; }
+.bbr-unit-cell img { height: 74px; max-width: 100%; }
+.bbr-unit-cell.is-reserve img { height: 64px; opacity: 0.94; }
+.bbr-unit-orb {
+  position: absolute; left: 2px; bottom: 18px; z-index: 3;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 800 9.5px/1 var(--bb-serif); color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ft-c) 50%, #fff), var(--ft-c) 55%, #1a0806 100%);
+  border: 1.5px solid #120604;
+}
+.bbr-unit-lv {
+  position: absolute; left: 2px; bottom: 2px; z-index: 3;
+  font: 800 13px/1 var(--bb-serif); color: #fff;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+.bbr-warlord-sash {
+  position: absolute; left: 0; right: 0; top: 44%; z-index: 4;
+  transform: rotate(-16deg);
+  background: linear-gradient(180deg, #b82218, #700d07);
+  color: #ffe7a1; text-align: center;
+  font: 800 10px/1.3 var(--bb-serif); letter-spacing: 0.08em;
+  border-top: 1px solid #f0c254; border-bottom: 1px solid #2b0402;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.bbr-brigade-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 6px 10px 4px;
+}
+.bbr-brigade-actions .gbtn { min-height: 44px; font-size: 15px !important; }
+.bbr-brigade-pwr {
+  text-align: center;
+  font: 700 13px/1 var(--bb-text);
+  color: #5a3c20;
+  margin-bottom: 4px;
+}
+
+/* ---------- EVOLUTION REPLICA (Ref 4) ---------- */
+.bbr-evo-stage-pair {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 28px;
+  min-height: 186px;
+  padding: 6px 8px 4px;
+}
+.bbr-evo-connector {
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 4px;
+  background: #080605;
+  z-index: 0;
+}
+.bbr-evo-unit {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.bbr-evo-unit.is-seed { transform: translateY(-10px); }
+.bbr-evo-unit .bbr-oval-pad { min-width: 110px; min-height: 124px; justify-content: flex-end; }
+.bbr-evo-unit.is-base img { height: 138px; }
+.bbr-evo-unit.is-seed img { height: 116px; }
+.bbr-evo-empty {
+  width: 96px; height: 28px; border-radius: 50%;
+  background: #080605; color: #c8b89a;
+  display: grid; place-items: center;
+  font: 700 12px/1 var(--bb-serif);
+}
+.bbr-evo-stars {
+  margin-top: 2px;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #f0c254;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+.bbr-evo-stars .dim { color: #2a211a; }
+.bbr-evo-lbl { font: 800 14px/1.15 var(--bb-serif); color: #1a110b; }
+.bbr-evo-deltas {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+  margin-top: 6px; position: relative; z-index: 2;
+}
+.bbr-delta-pill {
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(26, 17, 11, 0.85); color: #86efac;
+  font: 700 12px/1.2 var(--bb-text);
+}
+.bbr-delta-pill.is-pe { color: #ffe7a1; border: 1px solid #c9a227; }
+
+/* ---------- SACRIFICE / BLOOD BROTHERS REPLICA (Ref 6) ---------- */
+.bbr-sac-stage {
+  position: relative;
+  min-height: 215px;
+  display: grid;
+  place-items: center;
+}
+.bbr-sac-xp-hud {
+  position: absolute;
+  top: 12px; left: 10px; z-index: 4;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+}
+.bbr-sac-xp-lbl { font: 800 12px/1 var(--bb-serif); color: #3a2618; }
+.bbr-sac-xp-bar {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 6px; border-radius: 4px;
+  background: linear-gradient(180deg, #f4f1ea, #cbc2b2);
+  border: 1.5px solid #4a3c2e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.bbr-sac-segs { display: flex; gap: 2px; }
+.bbr-sac-segs i { width: 10px; height: 14px; background: #d6cec0; border: 1px solid #8a7c6a; }
+.bbr-sac-segs i.is-cur { background: #3b82f6; border-color: #1e3a8a; }
+.bbr-sac-segs i.is-gain { background: #22c55e; border-color: #14532d; }
+.bbr-sac-xp-num { font: 800 13px/1 var(--bb-serif); color: #1e3a8a; margin-left: 3px; }
+.bbr-sac-bonus {
+  font: 900 17px/1 var(--bb-serif);
+  color: #ffe042;
+  -webkit-text-stroke: 1px #8a1008;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+.bbr-sac-ring {
+  position: relative;
+  width: 290px;
+  height: 112px;
+  margin-top: 72px;
+  border-radius: 50%;
+  border: 12px solid #080605;
+  display: grid;
+  place-items: center;
+}
+.bbr-sac-center {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.bbr-sac-center .bbr-oval-pad::before { width: 104px; height: 34px; bottom: -6px; }
+.bbr-sac-center img { height: 144px; }
+.bbr-sac-orb {
+  position: absolute;
+  z-index: 3;
+  display: flex; flex-direction: column; align-items: center;
+}
+.bbr-sac-orb img { height: 74px; filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.7)); }
+.bbr-sac-orb.s-0 { right: -10px; bottom: -16px; }
+.bbr-sac-orb.s-1 { left: -10px; bottom: -16px; }
+.bbr-sac-orb.s-2 { right: 16px; top: -48px; }
+.bbr-sac-orb.s-3 { left: 16px; top: -48px; }
+.bbr-shade-strip {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;
+}
+.bbr-shade-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; border-radius: 6px;
+  background: #420703; border: 1.5px solid #260301; color: #f6e7d0;
+  font: 700 12px/1 var(--bb-text);
+}
+.bbr-shade-pill b { font: 800 14px/1 var(--bb-serif); color: #ffe7a1; }
+.bbr-mini-step {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid #2b0402;
+  background: #8a140b; color: #fff; font: 800 15px/1 var(--bb-serif); cursor: pointer;
+}
+.bbr-mini-step:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- EMPOWER REPLICA (Ref 3) ---------- */
+.bbr-emp-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 205px;
+  justify-content: flex-end;
+}
+.bbr-emp-stage .bbr-oval-pad::before { width: 128px; height: 34px; bottom: -4px; }
+.bbr-emp-stage img { height: 158px; }
+.bbr-emp-caption {
+  text-align: center;
+  font: 700 13px/1.2 var(--bb-text);
+  color: #f6e7d0;
+  margin-bottom: 8px;
+}
+.bbr-emp-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.bbr-emp-count-box {
+  height: 32px;
+  border-radius: 4px;
+  border: 1.5px solid #2b0402;
+  background: linear-gradient(180deg, #f3e8d2, #d8c7a8);
+  color: #3a2310;
+  font: 800 16px/1 var(--bb-serif);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+.bbr-emp-count-box.has-val {
+  background: linear-gradient(180deg, #ffe7a1, #e0a937);
+  color: #241104;
+}
+.bbr-emp-orbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.bbr-emp-orb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 3px 6px;
+  border-radius: 4px;
+  background: #2b0502;
+  border: 1.5px solid #160201;
+  color: #f6e7d0;
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.12s;
+}
+.bbr-emp-orb-card:hover:not(:disabled) { filter: brightness(1.15); }
+.bbr-emp-orb-card:active:not(:disabled) { transform: scale(0.95); }
+.bbr-emp-orb-card:disabled { opacity: 0.48; cursor: not-allowed; }
+.bbr-orb-bag {
+  font: 700 11.5px/1 var(--bb-text);
+  color: #d8c8b0;
+  font-variant-numeric: tabular-nums;
+}
+.bbr-orb-sphere {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--stat-c) 60%, #fff), var(--stat-c) 52%, #180806 100%);
+  border: 2px solid #0e0402;
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.6), 0 0 8px color-mix(in srgb, var(--stat-c) 45%, transparent);
+  color: #fff;
+}
+.bbr-orb-lbl { font: 800 12px/1 var(--bb-serif); color: var(--stat-c); }
+.bbr-orb-sock { font: 700 10.5px/1 var(--bb-text); color: #c8b698; }
+.bbr-emp-confirm-row {
+  display: flex; justify-content: center; gap: 10px; margin-top: 6px;
+}
+.bbr-emp-confirm-row .gbtn { min-width: 150px; }
+
+/* ---------- FAMILIAR CARD REPLICA (Ref 2: Kagemaru) ---------- */
+.bb-scroll-modal { max-width: 440px !important; width: 94vw !important; }
+.bb-parchment-body {
+  background:
+    radial-gradient(ellipse at 25% 25%, rgba(255, 255, 255, 0.5), transparent 50%),
+    radial-gradient(ellipse at 75% 70%, rgba(120, 108, 92, 0.35), transparent 55%),
+    var(--bb-noise),
+    linear-gradient(180deg, #eae3d5, #d2c7b3) !important;
+}
+.parch-hero-stage {
+  min-height: 290px !important;
+  align-items: flex-end !important;
+}
+.parch-giant-art {
+  height: 268px !important;
+  max-height: 272px !important;
+  filter: drop-shadow(0 12px 6px rgba(0, 0, 0, 0.7)) !important;
+}
+.parch-stat-col {
+  background: rgba(58, 46, 36, 0.62) !important;
+  border: 1.5px solid rgba(255, 245, 225, 0.72) !important;
+  border-radius: 3px !important;
+  padding: 5px 8px !important;
+}
+.parch-stat-val {
+  color: #fff4e0 !important;
+  text-shadow: 0 1px 2px #000 !important;
+}
+.parch-skill-name { color: #b81d14 !important; font-size: 17px !important; }
+
+/* --- Replica QA polish --- */
+.bbr-unit-cell .bbr-oval-pad { min-width: 56px; }
+.bbr-warlord-sash { top: 32% !important; }
+.bbr-evo-unit.is-seed { transform: none !important; }
+.bbr-evo-connector { bottom: 54px !important; }

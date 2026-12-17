@@ -2,6 +2,7 @@ import './styles/main.css';
 import './styles/design-system.css';
 import './styles/screens.css';
 import './styles/bb-classic.css';
+import './styles/bb-replica.css';
 import { WARLORDS, FAMILIARS, ALL_TEMPLATES, TEMPLATE_BY_ID, RARITY_META, RARITY_ORDER } from './data/roster.js';
 import { FORMATIONS, FORMATIONS_BY_ID, ROW_INFO } from './data/formations.js';
 import { SKILLS, WARLORD_SKILLS_BY_CATEGORY, getEffectiveProcRate } from './data/skills.js';
@@ -578,75 +579,107 @@ function renderBrigadeTab() {
   const activeInsts = getBrigadeInstances(state);
   const totalPower = activeInsts.reduce((s, f) => s + (f ? computePower(f) : 0), 0);
 
+  const reserves = state.roster
+    .filter((f) => !state.brigade.includes(f.uid))
+    .sort((a, b) => computePower(b) - computePower(a));
+
   const filteredVault = state.roster
     .filter((f) => uiState.vaultFilter === 'all' || getEffectiveRarity(TEMPLATE_BY_ID[f.templateId], f.stars) === uiState.vaultFilter)
     .sort((a, b) => computePower(b) - computePower(a));
 
-  return `
-    <div class="tactical-mat parch-mat">
-      <div class="brigade-mat-head">
-        <div>
-          <span class="brigade-mat-kicker">${form.name}</span>
+  // Build authentic black-dot + black-line SVG formation diagram (Ref 1 & 5)
+  const xs = [26, 98, 170, 242, 314];
+  const ys = { 1: 14, 2: 39, 3: 64 };
+  const pts = form.rows.map((r, i) => [xs[i], ys[r] ?? 39]);
+  const linePts = pts.map(([x, y]) => `${x},${y}`).join(' ');
+  const formSvg = `
+    <svg class="bbr-form-svg" viewBox="0 0 340 78" aria-label="${form.name}">
+      <polyline points="${linePts}" fill="none" stroke="#140d08" stroke-width="2.2" />
+      ${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#080605" />`).join('')}
+    </svg>`;
+
+  const renderUnitCell = (inst, { isReserve = false, slotIdx = null } = {}) => {
+    if (!inst) {
+      return `<div class="bbr-unit-cell ${isReserve ? 'is-reserve' : ''}" ${slotIdx !== null ? `data-brigade-slot="${slotIdx}"` : ''}><div class="bbr-oval-pad" style="height:68px;justify-content:flex-end"><span class="tac-empty">+</span></div></div>`;
+    }
+    const tpl = TEMPLATE_BY_ID[inst.templateId];
+    const rar = getEffectiveRarity(tpl, inst.stars);
+    const rarMeta = RARITY_META[rar] || RARITY_META.common;
+    const isSel = slotIdx !== null && uiState.selectedBrigadeSlot === slotIdx;
+    const attr = slotIdx !== null ? `data-brigade-slot="${slotIdx}"` : `data-fam-uid="${inst.uid}"`;
+    return `
+      <div class="bbr-unit-cell ${isReserve ? 'is-reserve' : ''} ${isSel ? 'selected' : ''}" ${attr} style="--ft-c:${rarMeta.color}" title="${getDisplayName(inst)} · Lv ${inst.level}">
+        <div class="bbr-oval-pad">
+          <img src="${tpl.img}" alt="${tpl.name}" />
         </div>
-        <span class="brigade-pwr-chip">${icon('sword', 'svg-ico-sm')} ${totalPower.toLocaleString()}</span>
+        ${tpl.isWarlord ? '<span class="bbr-warlord-sash">WARLORD</span>' : ''}
+        <span class="bbr-unit-orb">${rarMeta.short}</span>
+        <span class="bbr-unit-lv">LV${inst.level}</span>
+      </div>`;
+  };
+
+  const showFullVault = uiState.showBrigadeVault || uiState.selectedBrigadeSlot !== null;
+
+  return `
+    <div class="bbr-screen">
+      <div class="bbr-stage ${showFullVault ? '' : 'is-full'}">
+        <div class="bbr-form-header">
+          <button class="bbr-form-arrow" data-cycle-formation="-1" title="Previous formation">◀</button>
+          <div class="bbr-form-title">${form.name}</div>
+          <button class="bbr-form-arrow" data-cycle-formation="1" title="Next formation">▶</button>
+        </div>
+        <div class="bbr-brigade-pwr">Power ${totalPower.toLocaleString()}</div>
+        <div class="bbr-form-svg-wrap">${formSvg}</div>
+
+        <div class="bbr-brigade-cols">
+          ${Array.from({ length: 5 }, (_, i) => `
+            <div class="bbr-col">
+              <div class="bbr-swap-glyph">▲<br/>▼</div>
+              ${renderUnitCell(activeInsts[i], { slotIdx: i })}
+              ${renderUnitCell(reserves[i] || null, { isReserve: true })}
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="bbr-brigade-actions">
+          <button class="gbtn gbtn-crimson" id="btn-brigade-auto">Auto</button>
+          <button class="gbtn gbtn-crimson" id="btn-toggle-vault">${showFullVault ? 'Hide Vault' : `Reserves (${state.roster.length})`}</button>
+        </div>
       </div>
 
-      <div class="tactical-slots-5">
-        ${activeInsts
-          .map((inst, idx) => {
-            const row = form.rows[idx];
-            const rowInfo = ROW_INFO[row];
-            const tpl = inst ? TEMPLATE_BY_ID[inst.templateId] : null;
-            return `
-              <div class="tac-slot depth-${row} ${uiState.selectedBrigadeSlot === idx ? 'selected' : ''}" data-brigade-slot="${idx}">
-                <span class="pos-pill ${rowInfo.cls}">${rowInfo.code}</span>
-                ${inst ? `<button class="tac-info-dot" data-inspect-uid="${inst.uid}" title="Inspect ${tpl.shortName}">i</button>` : ''}
-                ${
-                  inst
-                    ? `<div class="tac-fig-wrap"><img src="${tpl.img}" alt="${tpl.name}" class="tac-fig-img" /></div>
-                       <div class="tac-fig-name">${tpl.shortName}</div>
-                       <div class="tac-fig-lv">Lv ${inst.level}</div>`
-                    : `<div class="tac-fig-wrap"><span class="tac-empty">+</span></div>`
-                }
-              </div>`;
-          })
-          .join('')}
-      </div>
-
-      <div class="formation-strip" aria-label="Formations">
-        ${FORMATIONS.map((f) => {
-          const unlocked = state.unlockedFormations.includes(f.id);
-          return `
-            <button class="formation-card ${f.id === state.formationId ? 'active' : ''} ${!unlocked ? 'locked' : ''}" data-pick-formation="${f.id}" ${!unlocked ? 'disabled' : ''}>
-              <div class="form-card-top">
-                <span>${f.name}</span>
-                ${unlocked ? '' : `<small>R${f.unlockRealm + 1}</small>`}
-              </div>
-              ${renderFormationDiagram(f)}
-            </button>`;
-        }).join('')}
-      </div>
-    </div>
-
-    <div class="brigade-vault-bar">
-      <div class="brigade-vault-title">
-        ${uiState.selectedBrigadeSlot !== null ? `Tap familiar for Slot ${uiState.selectedBrigadeSlot + 1}` : `Reserves (${state.roster.length})`}
-      </div>
-      <div class="brigade-filter-row">
-        ${['all', 'warlord', 'mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common']
-          .map((r) => `<button class="btn-chip ${uiState.vaultFilter === r ? 'active' : ''}" data-vault-filter="${r}">${r === 'all' ? 'All' : RARITY_META[r].short}</button>`)
-          .join('')}
-      </div>
-    </div>
-
-    <div class="vault-grid">
-      ${filteredVault
-        .map((f) =>
-          renderFamiliarTile(f, {
-            inBrigade: state.brigade.includes(f.uid),
-          })
-        )
-        .join('')}
+      ${
+        showFullVault
+          ? `<div class="bbr-tray">
+               <div class="brigade-vault-bar">
+                 <div class="brigade-vault-title">
+                   ${uiState.selectedBrigadeSlot !== null ? `Tap familiar for Slot ${uiState.selectedBrigadeSlot + 1}` : `All Familiars (${state.roster.length})`}
+                 </div>
+                 <div class="brigade-filter-row">
+                   ${['all', 'warlord', 'mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common']
+                     .map((r) => `<button class="btn-chip ${uiState.vaultFilter === r ? 'active' : ''}" data-vault-filter="${r}">${r === 'all' ? 'All' : RARITY_META[r].short}</button>`)
+                     .join('')}
+                 </div>
+               </div>
+               <div class="bbr-face-grid">
+                 ${filteredVault
+                   .map((f) => {
+                     const tpl = TEMPLATE_BY_ID[f.templateId];
+                     const rar = getEffectiveRarity(tpl, f.stars);
+                     const rarMeta = RARITY_META[rar] || RARITY_META.common;
+                     const inParty = state.brigade.includes(f.uid);
+                     return `
+                       <div class="bbr-face-card ${inParty ? 'is-base' : ''}" data-fam-uid="${f.uid}" style="--ft-c:${rarMeta.color}" title="${getDisplayName(f)}">
+                         <img src="${tpl.img}" alt="${tpl.name}" class="bbr-face-img" loading="lazy" />
+                         <span class="bbr-face-orb">${rarMeta.short}</span>
+                         <span class="bbr-face-lv">LV${f.level}</span>
+                         ${inParty ? '<span class="bbr-face-tag">PARTY</span>' : ''}
+                       </div>`;
+                   })
+                   .join('')}
+               </div>
+             </div>`
+          : ''
+      }
     </div>
   `;
 }
@@ -1729,6 +1762,36 @@ function bindEvents() {
       }
       render();
     });
+  });
+  rootEl.querySelectorAll('[data-cycle-formation]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const unlocked = state.unlockedFormations.length ? state.unlockedFormations : ['skein_5'];
+      const curIdx = Math.max(0, unlocked.indexOf(state.formationId));
+      const delta = Number(btn.dataset.cycleFormation);
+      state.formationId = unlocked[(curIdx + delta + unlocked.length) % unlocked.length];
+      saveGame(state);
+      sfx.step();
+      showToast(`Formation: ${FORMATIONS_BY_ID[state.formationId].name}`);
+      render();
+    });
+  });
+  rootEl.querySelector('#btn-brigade-auto')?.addEventListener('click', () => {
+    const others = state.roster
+      .filter((f) => f.uid !== state.warlordUid)
+      .sort((a, b) => computePower(b) - computePower(a))
+      .slice(0, 4)
+      .map((f) => f.uid);
+    state.brigade = [others[0] || null, others[1] || null, state.warlordUid, others[2] || null, others[3] || null];
+    uiState.selectedBrigadeSlot = null;
+    saveGame(state);
+    sfx.buff();
+    showToast('Auto-assigned strongest Brigade!');
+    render();
+  });
+  rootEl.querySelector('#btn-toggle-vault')?.addEventListener('click', () => {
+    uiState.showBrigadeVault = !uiState.showBrigadeVault;
+    if (!uiState.showBrigadeVault) uiState.selectedBrigadeSlot = null;
+    render();
   });
   rootEl.querySelectorAll('[data-pick-formation]').forEach((btn) => {
     btn.addEventListener('click', () => {
