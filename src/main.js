@@ -583,13 +583,12 @@ function renderBrigadeTab() {
     .sort((a, b) => computePower(b) - computePower(a));
 
   return `
-    <div class="tactical-mat">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+    <div class="tactical-mat parch-mat">
+      <div class="brigade-mat-head">
         <div>
-          <span class="game-kicker">TACTICAL FORMATION MAT</span>
-          <div class="game-headline">${form.name}</div>
+          <span class="brigade-mat-kicker">${form.name}</span>
         </div>
-        <span class="hud-badge gold">POWER ${totalPower.toLocaleString()}</span>
+        <span class="brigade-pwr-chip">${icon('sword', 'svg-ico-sm')} ${totalPower.toLocaleString()}</span>
       </div>
 
       <div class="tactical-slots-5">
@@ -600,30 +599,28 @@ function renderBrigadeTab() {
             const tpl = inst ? TEMPLATE_BY_ID[inst.templateId] : null;
             return `
               <div class="tac-slot depth-${row} ${uiState.selectedBrigadeSlot === idx ? 'selected' : ''}" data-brigade-slot="${idx}">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-                  <span class="pos-pill ${rowInfo.cls}">${rowInfo.code}</span>
-                  ${inst ? `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${inst.uid}">CARD</button>` : ''}
-                </div>
+                <span class="pos-pill ${rowInfo.cls}">${rowInfo.code}</span>
+                ${inst ? `<button class="tac-info-dot" data-inspect-uid="${inst.uid}" title="Inspect ${tpl.shortName}">i</button>` : ''}
                 ${
                   inst
-                    ? `<div class="fam-card-art" style="height:86px"><img src="${tpl.img}" alt="${tpl.name}" style="max-height:82px" /></div>
-                       <div style="font-weight:800;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tpl.shortName}</div>
-                       <div class="text-muted" style="font-size:10px">LV.${inst.level} · SK.${inst.skillLevel}</div>`
-                    : `<div class="fam-card-art"><span class="text-muted">EMPTY</span></div>`
+                    ? `<div class="tac-fig-wrap"><img src="${tpl.img}" alt="${tpl.name}" class="tac-fig-img" /></div>
+                       <div class="tac-fig-name">${tpl.shortName}</div>
+                       <div class="tac-fig-lv">Lv ${inst.level}</div>`
+                    : `<div class="tac-fig-wrap"><span class="tac-empty">+</span></div>`
                 }
               </div>`;
           })
           .join('')}
       </div>
 
-      <div class="formation-grid">
+      <div class="formation-strip" aria-label="Formations">
         ${FORMATIONS.map((f) => {
           const unlocked = state.unlockedFormations.includes(f.id);
           return `
             <button class="formation-card ${f.id === state.formationId ? 'active' : ''} ${!unlocked ? 'locked' : ''}" data-pick-formation="${f.id}" ${!unlocked ? 'disabled' : ''}>
-              <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:11px;font-weight:800">
+              <div class="form-card-top">
                 <span>${f.name}</span>
-                <span class="text-muted" style="font-size:9.5px">${unlocked ? '' : `R${f.unlockRealm + 1}`}</span>
+                ${unlocked ? '' : `<small>R${f.unlockRealm + 1}</small>`}
               </div>
               ${renderFormationDiagram(f)}
             </button>`;
@@ -631,13 +628,13 @@ function renderBrigadeTab() {
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-      <div class="game-section-label" style="margin:0;border:none">
-        ${uiState.selectedBrigadeSlot !== null ? `TAP A FAMILIAR TO ASSIGN SLOT ${uiState.selectedBrigadeSlot + 1}` : `FAMILIAR VAULT (${state.roster.length})`}
+    <div class="brigade-vault-bar">
+      <div class="brigade-vault-title">
+        ${uiState.selectedBrigadeSlot !== null ? `Tap familiar for Slot ${uiState.selectedBrigadeSlot + 1}` : `Reserves (${state.roster.length})`}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <div class="brigade-filter-row">
         ${['all', 'warlord', 'mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common']
-          .map((r) => `<button class="btn-chip ${uiState.vaultFilter === r ? 'active' : ''}" data-vault-filter="${r}">${r === 'all' ? 'ALL' : RARITY_META[r].short}</button>`)
+          .map((r) => `<button class="btn-chip ${uiState.vaultFilter === r ? 'active' : ''}" data-vault-filter="${r}">${r === 'all' ? 'All' : RARITY_META[r].short}</button>`)
           .join('')}
       </div>
     </div>
@@ -647,7 +644,6 @@ function renderBrigadeTab() {
         .map((f) =>
           renderFamiliarTile(f, {
             inBrigade: state.brigade.includes(f.uid),
-            extraTag: `<button class="gbtn gbtn-iron gbtn-sm" style="padding:2px 6px;font-size:9px" data-inspect-uid="${f.uid}">CARD</button>`,
           })
         )
         .join('')}
@@ -999,15 +995,17 @@ function renderStoryOverlay() {
   }
 
   return `
-    <div class="story-overlay-bar">
-      <img src="${portrait}" class="story-portrait" alt="${speakerName}" />
-      <div>
+    <div class="story-overlay-bar story-parch">
+      <div class="story-bust-wrap">
+        <img src="${portrait}" class="story-portrait" alt="${speakerName}" />
+      </div>
+      <div class="story-copy">
         <div class="story-speaker">${speakerName}</div>
         <div class="story-text">${line.text}</div>
-      </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px">
-        <button class="gbtn gbtn-iron gbtn-sm" id="btn-story-skip">SKIP</button>
-        <button class="gbtn gbtn-gold gbtn-sm" id="btn-story-next">${sq.idx + 1 >= sq.lines.length ? 'BEGIN' : 'NEXT'}</button>
+        <div class="story-actions">
+          <button class="gbtn gbtn-iron gbtn-sm" id="btn-story-skip">Skip</button>
+          <button class="gbtn gbtn-gold gbtn-sm" id="btn-story-next">${sq.idx + 1 >= sq.lines.length ? 'Begin' : 'Next'}</button>
+        </div>
       </div>
     </div>
   `;
@@ -1017,20 +1015,35 @@ function renderCaptureModal() {
   const offer = uiState.captureOffer;
   if (!offer) return '';
   const tpl = TEMPLATE_BY_ID[offer.templateId];
-  const basePct = Math.round((RARITY_META[tpl.rarity]?.captureBase ?? 0.35) * 100);
+  const rarMeta = RARITY_META[tpl.rarity] || RARITY_META.common;
+  const basePct = Math.round((rarMeta.captureBase ?? 0.35) * 100);
   return `
     <div class="modal-backdrop">
-      <div class="modal-box" style="text-align:center;max-width:460px">
-        <span class="rarity-badge" style="background:#561318;color:var(--gold-bright)">BLOOD CAPTURE</span>
-        <h2 style="margin:6px 0 4px;font-family:var(--font-display);color:var(--gold-bright)">Bind ${tpl.name}?</h2>
-        <div style="margin:10px auto;height:165px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#3d1d21,#120d0f 70%);border-radius:10px;border:2px solid var(--border-brass)">
-          <img src="${tpl.img}" alt="${tpl.name}" style="max-height:155px" />
+      <div class="capture-card-modal">
+        <div class="capture-banner">
+          <span class="capture-kicker">BLOOD BINDING</span>
+          <h2 class="capture-title">${tpl.name}</h2>
         </div>
-        <div style="margin-bottom:14px">${renderRarityBadge(tpl.rarity)} · <span class="text-muted">${tpl.race} · ${tpl.role}</span></div>
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">
-          <button class="gbtn gbtn-gold" id="btn-cap-horn" ${state.horns < 1 ? 'disabled' : ''}>HORN (${basePct}% · ${state.horns})</button>
-          <button class="gbtn gbtn-crimson" id="btn-cap-gold" ${state.goldenHorns < 1 ? 'disabled' : ''}>GOLD HORN (100% · ${state.goldenHorns})</button>
-          <button class="gbtn gbtn-iron" id="btn-cap-skip">RELEASE</button>
+        <div class="capture-stage">
+          <span class="ft-seal capture-seal" style="--ft-c:${rarMeta.color}">${rarMeta.short}</span>
+          <img src="${tpl.img}" alt="${tpl.name}" class="capture-fig" />
+          <div class="capture-meta">${rarMeta.label} · ${tpl.race} · ${tpl.role}</div>
+        </div>
+        <div class="capture-odds-wrap">
+          <div class="capture-odds-head">
+            <span>Bind Chance (Horn)</span>
+            <strong>${basePct}%</strong>
+          </div>
+          <div class="capture-odds-bar"><i style="width:${basePct}%"></i></div>
+        </div>
+        <div class="capture-btns">
+          <button class="gbtn gbtn-gold capture-horn-btn" id="btn-cap-horn" ${state.horns < 1 ? 'disabled' : ''}>
+            ${icon('sparkles', 'svg-ico-sm')} HORN · ${basePct}% <span class="cap-cnt">${state.horns}</span>
+          </button>
+          <button class="gbtn gbtn-crimson capture-horn-btn" id="btn-cap-gold" ${state.goldenHorns < 1 ? 'disabled' : ''}>
+            ${icon('crown', 'svg-ico-sm')} GOLD HORN · 100% <span class="cap-cnt">${state.goldenHorns}</span>
+          </button>
+          <button class="gbtn gbtn-iron gbtn-sm" id="btn-cap-skip">Release</button>
         </div>
       </div>
     </div>
@@ -1852,15 +1865,41 @@ function bindEvents() {
     uiState.bbSanguineShades = 0;
     render();
   });
-  rootEl.querySelectorAll('[data-emp-stat]').forEach((btn) => {
+  rootEl.querySelectorAll('[data-emp-stage]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const [stat, deltaStr] = btn.dataset.empStage.split(':');
+      const delta = Number(deltaStr);
       const uid = uiState.empUid || state.roster[0].uid;
-      const res = empowerFamiliar(state, uid, btn.dataset.empStat, Number(btn.dataset.empAmt));
-      if (!res.ok) return showToast(res.error);
-      sfx.buff();
-      showToast(`Empowered +${res.applied * 10} ${btn.dataset.empStat.toUpperCase()}!`);
+      const target = state.roster.find((f) => f.uid === uid);
+      if (!target) return;
+      uiState.empStaged = uiState.empStaged || {};
+      const cur = target.crystals?.[stat] || 0;
+      const avail = state.crystals?.[stat] || 0;
+      const next = Math.max(0, Math.min(avail, 100 - cur, (uiState.empStaged[stat] || 0) + delta));
+      uiState.empStaged[stat] = next;
+      sfx.step();
       render();
     });
+  });
+  rootEl.querySelector('#btn-emp-clear')?.addEventListener('click', () => {
+    uiState.empStaged = {};
+    render();
+  });
+  rootEl.querySelector('#btn-emp-confirm')?.addEventListener('click', () => {
+    const uid = uiState.empUid || state.roster[0].uid;
+    const staged = uiState.empStaged || {};
+    const gains = [];
+    for (const [stat, amt] of Object.entries(staged)) {
+      if (!amt || amt <= 0) continue;
+      const res = empowerFamiliar(state, uid, stat, amt);
+      if (res.ok && res.applied > 0) gains.push(`+${res.applied * 10} ${stat.toUpperCase()}`);
+    }
+    uiState.empStaged = {};
+    if (gains.length > 0) {
+      sfx.ritual();
+      showToast(`Empowered ${gains.join(' · ')}!`);
+    }
+    render();
   });
   rootEl.querySelectorAll('[data-train-uid]').forEach((btn) => {
     btn.addEventListener('click', () => {

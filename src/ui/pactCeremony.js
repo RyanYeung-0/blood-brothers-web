@@ -55,7 +55,7 @@ export function playPactCeremony(drawnInstances, onComplete) {
         </div>
       </div>
 
-      <div class="ceremony-cards-row">
+      <div class="ceremony-cards-row ${drawnInstances.length === 1 ? 'is-single' : 'is-multi'}">
         ${drawnInstances
           .map((inst, idx) => {
             const tpl = TEMPLATE_BY_ID[inst.templateId];
@@ -97,8 +97,8 @@ export function playPactCeremony(drawnInstances, onComplete) {
       </div>
 
       <div class="ceremony-footer-actions">
-        <button class="gbtn gbtn-gold" id="btn-ceremony-reveal-all">REVEAL ALL</button>
-        <button class="gbtn gbtn-crimson" id="btn-ceremony-done">CLAIM &amp; CONTINUE</button>
+        <button class="gbtn gbtn-gold" id="btn-ceremony-reveal-all">${drawnInstances.length === 1 ? 'UNSEAL PACT' : 'REVEAL ALL'}</button>
+        <button class="gbtn gbtn-gold hidden" id="btn-ceremony-done">CLAIM &amp; CONTINUE</button>
       </div>
     </div>
   `;
@@ -378,13 +378,30 @@ export function playPactCeremony(drawnInstances, onComplete) {
     const x = rect.left - bRect.left + rect.width / 2;
     const y = rect.top - bRect.top + rect.height / 2;
     const col = (RARITY_THEMES[rar] || RARITY_THEMES.rare).primary;
-    spawnSparkBurst(x, y, col, ['legendary', 'mythic'].includes(rar) ? 40 : 20);
+    spawnSparkBurst(x, y, col, ['legendary', 'mythic'].includes(rar) ? 54 : rar === 'epic' ? 36 : 22);
+    // Rarity-colored light flash at unseal (no pre-unseal spoiler)
+    if (flashEl) {
+      flashEl.style.background = `radial-gradient(circle, ${col} 0%, transparent 72%)`;
+      flashEl.classList.remove('active');
+      void flashEl.offsetWidth;
+      flashEl.classList.add('active');
+    }
+    // Coffin creak + rarity sting
+    sfx.tone(110, 82, 0.14, 'sawtooth', 0.06, 0);
     if (['legendary', 'mythic'].includes(rar)) {
       sfx.victory();
     } else if (rar === 'epic') {
       sfx.ritual();
     } else {
       sfx.buff();
+    }
+    // Show CLAIM only once every card has been revealed
+    const remaining = backdrop.querySelectorAll('.pact-flip-card:not(.flipped)').length;
+    if (remaining === 0) {
+      backdrop.querySelector('#btn-ceremony-reveal-all')?.classList.add('hidden');
+      backdrop.querySelector('#btn-ceremony-done')?.classList.remove('hidden');
+      const kicker = backdrop.querySelector('.ceremony-reveal-header .ceremony-kicker');
+      if (kicker) kicker.textContent = 'PACT UNSEALED';
     }
   }
 

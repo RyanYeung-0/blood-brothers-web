@@ -211,7 +211,8 @@ function renderEvolutionTab(state, uiState) {
 
 function renderBloodBrothersTab(state, uiState) {
   const master = state.roster.find((f) => f.uid === uiState.bbMasterUid) || state.roster[0];
-  const sacSet = new Set(uiState.bbSacrificeUids || []);
+  const sacList = (uiState.bbSacrificeUids || []).filter((uid) => state.roster.some((x) => x.uid === uid));
+  const sacSet = new Set(sacList);
   const useShades = uiState.bbShades || 0;
   const useSang = uiState.bbSanguineShades || 0;
 
@@ -228,38 +229,55 @@ function renderBloodBrothersTab(state, uiState) {
     .map((id) => SKILLS[id])
     .filter(Boolean);
   const needed = skillXpNeededForLevel(master.skillLevel);
-  const xpPct = Math.min(100, Math.round(((master.skillXp + previewXp) / Math.max(1, needed)) * 100));
-  const curPct = Math.min(100, Math.round((master.skillXp / Math.max(1, needed)) * 100));
+  const curSegs = Math.min(10, Math.floor((master.skillXp / Math.max(1, needed)) * 10));
+  const nextSegs = Math.min(10, Math.floor(((master.skillXp + previewXp) / Math.max(1, needed)) * 10));
+  const willLvUp = master.skillLevel < 20 && master.skillXp + previewXp >= needed;
   const sacCandidates = state.roster.filter(
     (f) => f.uid !== master.uid && f.uid !== state.warlordUid && !state.brigade.includes(f.uid)
   );
 
+  const orbitSlots = Array.from({ length: 6 }, (_, i) => {
+    const uid = sacList[i];
+    const f = uid ? state.roster.find((x) => x.uid === uid) : null;
+    const tpl = f ? TEMPLATE_BY_ID[f.templateId] : null;
+    return `<div class="bb-orbit-node orb-${i} ${tpl ? 'filled' : ''}">${tpl ? `<img src="${tpl.img}" alt="" />` : '<span>+</span>'}</div>`;
+  }).join('');
+
   return `
-    <div class="ritual-scene-card">
-      <div class="ritual-hero-stage">
-        <img src="${masterTpl.img}" class="ritual-hero-fig" alt="${masterTpl.name}" />
-        <div class="ritual-hero-info">
-          <div class="ritual-hero-name">${getDisplayName(master)}</div>
-          <div class="ritual-skill-meter">
-            <span class="ritual-sk-lv">Skill Lv ${master.skillLevel}/20</span>
-            <div class="ritual-bar"><i class="bar-preview" style="width:${xpPct}%"></i><i class="bar-cur" style="width:${curPct}%"></i></div>
-            <span class="ritual-sk-xp">${master.skillXp}/${needed}${previewXp > 0 ? ` <b>+${previewXp}</b>` : ''}</span>
-          </div>
-          <div class="ritual-skill-chips">
-            ${masterSkills
-              .map((sk) => `<span class="ritual-sk-chip">${icon('sparkles', 'svg-ico-sm')} ${sk.name} <b>${getEffectiveProcRate(sk, master.skillLevel)}%</b></span>`)
-              .join('')}
-          </div>
+    <div class="ritual-scene-card bb-parch-stage">
+      <div class="bb-orbit-stage">
+        <div class="bb-orbit-ring">${orbitSlots}</div>
+        <div class="bb-master-center">
+          <img src="${masterTpl.img}" class="bb-master-fig" alt="${masterTpl.name}" />
+          <div class="bb-master-name">${getDisplayName(master)}</div>
         </div>
-        <button class="gbtn gbtn-iron gbtn-sm ritual-swap-btn" id="btn-pick-bb-master">Swap</button>
+        <button class="gbtn gbtn-iron gbtn-sm bb-swap-corner" id="btn-pick-bb-master">Swap</button>
       </div>
 
-      <div class="ritual-offer-grid">
+      <div class="bb-seg-meter">
+        <div class="bb-seg-head">
+          <strong>Skill Lv ${master.skillLevel}${willLvUp ? ` → ${Math.min(20, master.skillLevel + 1)}` : ''}/20</strong>
+          <span>${master.skillXp}/${needed}${previewXp > 0 ? ` <b>+${previewXp}</b>` : ''}</span>
+        </div>
+        <div class="bb-seg-blocks">
+          ${Array.from({ length: 10 }, (_, i) => {
+            const cls = i < curSegs ? 'is-cur' : i < nextSegs ? 'is-gain' : '';
+            return `<i class="${cls}"></i>`;
+          }).join('')}
+        </div>
+        <div class="ritual-skill-chips">
+          ${masterSkills
+            .map((sk) => `<span class="ritual-sk-chip">${icon('sparkles', 'svg-ico-sm')} ${sk.name} <b>${getEffectiveProcRate(sk, master.skillLevel)}%</b></span>`)
+            .join('')}
+        </div>
+      </div>
+
+      <div class="ritual-offer-grid is-two">
         <div class="ritual-offer-card">
           <span class="offer-ico offer-shade">${icon('blood')}</span>
           <div class="offer-meta">
             <strong>Shade</strong>
-            <span>+100 XP · Bag ${state.shades}</span>
+            <span>Bag ${state.shades}</span>
           </div>
           <div class="offer-stepper">
             <button class="gbtn gbtn-iron gbtn-sm" id="btn-shade-minus" ${useShades <= 0 ? 'disabled' : ''}>−</button>
@@ -272,7 +290,7 @@ function renderBloodBrothersTab(state, uiState) {
           <span class="offer-ico offer-sang">${icon('flame')}</span>
           <div class="offer-meta">
             <strong>Sanguine</strong>
-            <span>+300 XP · Bag ${state.sanguineShades}</span>
+            <span>Bag ${state.sanguineShades}</span>
           </div>
           <div class="offer-stepper">
             <button class="gbtn gbtn-iron gbtn-sm" id="btn-sang-minus" ${useSang <= 0 ? 'disabled' : ''}>−</button>
@@ -282,15 +300,15 @@ function renderBloodBrothersTab(state, uiState) {
         </div>
       </div>
 
-      <div class="ritual-cta-bar">
+      <div class="ritual-confirm-footer">
         <button class="gbtn gbtn-iron gbtn-sm" id="btn-bb-clear" ${previewXp <= 0 ? 'disabled' : ''}>Clear</button>
         <button class="gbtn gbtn-gold" id="btn-do-bb-ritual" ${previewXp <= 0 ? 'disabled' : ''}>
-          RITUAL ${previewXp > 0 ? `· +${previewXp.toLocaleString()} XP` : ''}
+          CONFIRM RITUAL ${previewXp > 0 ? `· +${previewXp.toLocaleString()} XP` : ''}
         </button>
       </div>
     </div>
 
-    <div class="ds-plate evo-list-plate">Sacrifice Reserves (${sacSet.size} Selected)</div>
+    <div class="ds-plate evo-list-plate">Sacrifice Reserves (${sacSet.size})</div>
     <div class="vault-grid">
       ${
         sacCandidates.length > 0
@@ -315,6 +333,8 @@ function renderEmpowerTab(state, uiState) {
   const tpl = TEMPLATE_BY_ID[target.templateId];
   const rar = getEffectiveRarity(tpl, target.stars);
   const stats = computeFamiliarStats(target);
+  const staged = uiState.empStaged || {};
+  const totalStaged = Object.values(staged).reduce((a, b) => a + (b || 0), 0);
   const statMeta = [
     ['hp', 'HP', 'heart', '#4ade80'],
     ['atk', 'ATK', 'sword', '#ef4444'],
@@ -323,60 +343,74 @@ function renderEmpowerTab(state, uiState) {
     ['agi', 'AGI', 'bolt', '#eab308'],
   ];
 
+  const deltaBadges = statMeta
+    .filter(([k]) => (staged[k] || 0) > 0)
+    .map(([k, lbl, , col]) => `<span class="emp-stage-delta" style="--dc:${col}">+${staged[k] * 10} ${lbl}</span>`)
+    .join('');
+
   return `
-    <div class="emp-scene-card">
-      <div class="emp-hero">
-        <div class="emp-hero-stage ds-r-${rar}">
-          <img src="${tpl.img}" class="emp-hero-fig" alt="${tpl.name}" />
-        </div>
-        <div class="emp-hero-meta">
-          <div class="emp-hero-name">${getDisplayName(target)}</div>
-          <div class="emp-hero-sub">Lv ${target.level}/${getMaxLevelForInstance(target)} · ${RARITY_META[rar]?.label || rar}</div>
-        </div>
-        <button class="gbtn gbtn-iron gbtn-sm" id="btn-pick-emp-target">Swap</button>
+    <div class="emp-scene-card bb-parch-stage">
+      <div class="emp-big-stage">
+        <img src="${tpl.img}" class="emp-stage-fig" alt="${tpl.name}" />
+        <div class="emp-stage-title">${getDisplayName(target)}</div>
+        <div class="emp-stage-sub">Lv ${target.level}/${getMaxLevelForInstance(target)} · ${RARITY_META[rar]?.label || rar}</div>
+        ${deltaBadges ? `<div class="emp-stage-deltas">${deltaBadges}</div>` : ''}
+        <button class="gbtn gbtn-iron gbtn-sm bb-swap-corner" id="btn-pick-emp-target">Swap</button>
       </div>
 
       <div class="emp-rows">
         ${statMeta
           .map(([k, lbl, ico, col]) => {
             const cur = target.crystals?.[k] || 0;
-            const avail = state.crystals?.[k] || 0;
+            const add = staged[k] || 0;
+            const avail = (state.crystals?.[k] || 0) - add;
+            const proj = Math.min(100, cur + add);
             const filledPips = cur >= 100 ? 10 : Math.min(10, Math.floor(cur / 10));
-            const remPips = cur >= 100 ? 10 : cur % 10;
-            const disabled = avail < 1 || cur >= 100;
-            const bulkAmt = Math.min(10, avail, 100 - cur);
+            const curRem = cur >= 100 ? 10 : cur % 10;
+            const projRem = proj >= 100 ? 10 : proj % 10;
+            const canAdd = avail > 0 && proj < 100;
             return `
               <div class="emp-row" style="--stat-c:${col}">
-                <div class="emp-crystal-slot" title="${lbl} Crystals in Bag">
+                <div class="emp-crystal-slot" title="${lbl} Crystals remaining">
                   <span class="emp-crystal-gem">${icon(ico, 'svg-ico-sm')}</span>
                   <span class="emp-bag-badge ${avail === 0 ? 'is-zero' : ''}">${avail}</span>
                 </div>
                 <div class="emp-stat-main">
                   <div class="emp-stat-top">
                     <span class="emp-stat-lbl">${lbl}</span>
-                    <strong class="emp-stat-val">${stats[k].toLocaleString()}</strong>
-                    <span class="emp-stat-cap">${cur}/100</span>
+                    <strong class="emp-stat-val">${(stats[k] + add * 10).toLocaleString()}</strong>
+                    ${add > 0 ? `<span class="emp-delta-inline">+${add * 10}</span>` : ''}
+                    <span class="emp-stat-cap">${proj}/100</span>
                   </div>
-                  <div class="emp-pips" aria-label="${cur} of 100 sockets">
+                  <div class="emp-pips" aria-label="${proj} of 100 sockets">
                     ${Array.from({ length: 10 }, (_, i) => {
-                      const cls = i < filledPips ? 'is-tier' : i < remPips ? 'is-lit' : '';
+                      const cls =
+                        i < filledPips
+                          ? 'is-tier'
+                          : i < curRem
+                          ? 'is-lit'
+                          : add > 0 && (proj >= 100 || i < projRem || Math.floor(proj / 10) > Math.floor(cur / 10))
+                          ? 'is-staged'
+                          : '';
                       return `<i class="${cls}"></i>`;
                     }).join('')}
                   </div>
                 </div>
-                <div class="emp-actions">
-                  <button class="gbtn gbtn-gold gbtn-sm emp-btn" data-emp-stat="${k}" data-emp-amt="1" ${disabled ? 'disabled' : ''}>
-                    +10 ${lbl}
-                  </button>
-                  ${
-                    bulkAmt > 1
-                      ? `<button class="gbtn gbtn-iron gbtn-sm emp-btn-bulk" data-emp-stat="${k}" data-emp-amt="${bulkAmt}">×${bulkAmt}</button>`
-                      : ''
-                  }
+                <div class="emp-stepper">
+                  <button class="gbtn gbtn-iron gbtn-sm emp-step-btn" data-emp-stage="${k}:-1" ${add <= 0 ? 'disabled' : ''}>−</button>
+                  <b class="emp-step-num">${add}</b>
+                  <button class="gbtn gbtn-gold gbtn-sm emp-step-btn" data-emp-stage="${k}:1" ${!canAdd ? 'disabled' : ''}>+</button>
                 </div>
               </div>`;
           })
           .join('')}
+      </div>
+
+      <div class="ritual-confirm-footer">
+        <button class="gbtn gbtn-iron gbtn-sm" id="btn-emp-clear" ${totalStaged <= 0 ? 'disabled' : ''}>Clear</button>
+        <button class="gbtn gbtn-gold" id="btn-emp-confirm" ${totalStaged <= 0 ? 'disabled' : ''}>
+          CONFIRM EMPOWER ${totalStaged > 0 ? `(${totalStaged})` : ''}
+        </button>
       </div>
     </div>
   `;
