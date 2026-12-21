@@ -1087,3 +1087,324 @@
   top: -15px !important;
   z-index: 6 !important;
 }
+
+/* ==========================================================
+   AUTHENTIC BLOOD BROTHERS COFFIN PACT CEREMONY (NCnGQHYkTRg)
+   ========================================================== */
+.bb-coffin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #120b07;
+  overflow: hidden;
+}
+.bb-coffin-ambient {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) sepia(0.55) brightness(0.42);
+  pointer-events: none;
+}
+.bb-coffin-shell {
+  position: relative;
+  width: min(480px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 0 0 2px #5c3c16, 0 0 60px rgba(0, 0, 0, 0.9);
+}
+.bb-coffin-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(168, 120, 62, 0.42) 0%, rgba(56, 36, 18, 0.68) 62%, rgba(20, 12, 6, 0.9) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.bb-coffin-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.bb-coffin-rocks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 76px);
+  pointer-events: none;
+  z-index: 4;
+}
+.bb-coffin-rays {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  background:
+    linear-gradient(90deg, transparent 8%, var(--ray-glow, rgba(255,220,120,.5)) 22%, transparent 32%),
+    linear-gradient(90deg, transparent 36%, var(--ray-c, #fff) 49%, transparent 62%),
+    linear-gradient(90deg, transparent 66%, var(--ray-glow, rgba(255,220,120,.5)) 78%, transparent 90%),
+    radial-gradient(ellipse at 50% 72%, var(--ray-c, #fff) 0%, var(--ray-glow, rgba(255,220,120,.45)) 32%, transparent 68%);
+  filter: blur(2px);
+}
+.bb-coffin-rays.active {
+  opacity: 0.95;
+  animation: cofRayPulse 2.4s ease-in-out infinite;
+}
+@keyframes cofRayPulse {
+  0%, 100% { opacity: 0.82; transform: scaleX(1); }
+  50% { opacity: 1; transform: scaleX(1.06); }
+}
+.bb-coffin-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+}
+.bb-coffin-flash.active {
+  animation: cofFlash 0.65s ease-out forwards;
+}
+@keyframes cofFlash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.bb-coffin-topbar {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+.bb-coffin-counter {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 8, 5, 0.78);
+  border: 1.5px solid #c9a227;
+  color: #ffe7a1;
+  font: 800 13px/1 'Cinzel', Georgia, serif;
+  letter-spacing: 0.08em;
+}
+.bb-coffin-center {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+.bb-coffin-center.hidden,
+.bb-coffin-reveal.hidden,
+.bb-coffin-summary.hidden,
+.bb-rev-special.hidden { display: none !important; }
+.bb-coffin-tap {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+  animation: cofIdleFloat 2.8s ease-in-out infinite;
+}
+.bb-coffin-tap:hover { transform: scale(1.03); }
+.bb-coffin-tap:active { transform: scale(0.97); }
+.bb-coffin-svg {
+  width: min(68vw, 270px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.85));
+}
+.bb-coffin-seam-glow {
+  position: absolute;
+  inset: 14% 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 130, 0.25), transparent 68%);
+  pointer-events: none;
+  opacity: 0.5;
+  animation: cofRayPulse 2.2s ease-in-out infinite;
+}
+.bb-coffin-center.is-shaking .bb-coffin-tap {
+  animation: cofShake 0.42s ease-in-out forwards;
+}
+.bb-coffin-center.is-shaking .bb-coffin-seam-glow {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 240, 180, 0.85), transparent 65%);
+}
+@keyframes cofIdleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes cofShake {
+  0% { transform: translateX(0) rotate(0); }
+  15% { transform: translateX(-8px) rotate(-2deg); }
+  30% { transform: translateX(8px) rotate(2deg); }
+  45% { transform: translateX(-10px) rotate(-3deg); }
+  60% { transform: translateX(10px) rotate(3deg); }
+  80% { transform: translateX(-4px) scale(1.05); }
+  100% { transform: scale(1.16); filter: brightness(2.2); }
+}
+.bb-coffin-hint {
+  margin-top: 10px;
+  font: 800 14px/1 'Alegreya SC', Georgia, serif;
+  color: #ffe8b8;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 4px #000;
+  animation: cofRayPulse 1.8s ease-in-out infinite;
+}
+
+/* Full-frame reveal (hq2 / hq3) */
+.bb-coffin-reveal {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 6px 14px 12px;
+  cursor: pointer;
+}
+.bb-rev-special {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 7;
+  padding: 6px 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #e04638, #7d1009 70%);
+  border: 2px solid #f0c254;
+  color: #fff6dc;
+  font: 900 11px/1 'Cinzel', Georgia, serif;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
+}
+.bb-rev-figure-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+.bb-rev-figure {
+  max-height: min(56vh, 430px);
+  max-width: 96%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.85));
+  transform: scale(0.45);
+  opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.22, 1.35, 0.42, 1), opacity 0.25s ease;
+}
+.bb-coffin-reveal.is-entered .bb-rev-figure {
+  transform: scale(1);
+  opacity: 1;
+}
+.bb-rev-orb {
+  position: absolute;
+  left: 16px;
+  bottom: 92px;
+  z-index: 7;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 900 28px/1 'Cinzel', Georgia, serif;
+  color: #fff;
+  background: radial-gradient(circle at 34% 28%, var(--orb-hi, #fff), var(--orb-mid, #d97706) 52%, var(--orb-lo, #451a03) 100%);
+  border: 3px solid rgba(255, 245, 215, 0.7);
+  box-shadow: 0 0 24px var(--orb-mid, #d97706), 0 6px 14px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+.bb-rev-plate {
+  position: relative;
+  z-index: 7;
+  width: 100%;
+  text-align: center;
+  padding: 6px 12px 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(22, 10, 6, 0.82), rgba(14, 6, 4, 0.92));
+  border: 1.5px solid #c9a227;
+}
+.bb-rev-stars {
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #ffd65a;
+  text-shadow: 0 1px 2px #000;
+}
+.bb-rev-stars .dim { color: #544234; }
+.bb-rev-name {
+  font: 800 20px/1.15 'Cinzel', Georgia, serif;
+  color: #fff2d6;
+  text-shadow: 0 2px 4px #000;
+}
+.bb-rev-meta {
+  font: 600 13px/1.2 var(--bb-text);
+  color: #e2d0b0;
+  margin-top: 2px;
+}
+
+.bb-coffin-summary {
+  position: relative;
+  z-index: 7;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+.bb-sum-title {
+  text-align: center;
+  font: 800 22px/1.2 'Cinzel', Georgia, serif;
+  color: #ffe7a1;
+  text-shadow: 0 2px 4px #000;
+  margin-bottom: 12px;
+}
+.bb-sum-grid {
+  max-width: 100%;
+}
+
+.bb-coffin-footer {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+}
+.bb-coffin-actions {
+  display: flex;
+  justify-content: center;
+  padding: 6px 16px 8px;
+}
+.bb-cof-cta {
+  width: 100%;
+  max-width: 280px;
+  min-height: 46px;
+  font-size: 16px !important;
+}
+
+/* Coffin reveal orb positioning polish */
+.bb-rev-orb {
+  bottom: 118px !important;
+  left: 18px !important;
+  width: 66px !important;
+  height: 66px !important;
+  font-size: 26px !important;
+}
+.bb-coffin-rocks {
+  height: 100% !important;
+}
