@@ -1119,14 +1119,70 @@ function render() {
     const freeDraws = state.freePactDraws || 0;
     const pactCount = freeDraws > 0 ? freeDraws : (state.pactMarks || 0);
     const evoCount = countEvolvablePairs();
-    const morale = Math.max(1, state.morale ?? 3);
+    const morale = Math.max(0, Math.min(3, state.morale ?? 3));
+    const rarMeta = RARITY_META[wlTpl.rarity] || RARITY_META.warlord;
+
+    // Detailed Blood-Brothers-style inline SVG icons
+    const svgXpMedal = `
+      <svg class="bbr-ico-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <linearGradient id="xpHex" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3a527a"/>
+            <stop offset="50%" stop-color="#17243b"/>
+            <stop offset="100%" stop-color="#0b101b"/>
+          </linearGradient>
+          <linearGradient id="xpRim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#dce8f7"/>
+            <stop offset="50%" stop-color="#6b82a3"/>
+            <stop offset="100%" stop-color="#2a384f"/>
+          </linearGradient>
+        </defs>
+        <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="url(#xpRim)" stroke="#080a0f" stroke-width="2"/>
+        <polygon points="18,5 29,11.5 29,24.5 18,31 7,24.5 7,11.5" fill="url(#xpHex)" stroke="#0d1524" stroke-width="1"/>
+        <text x="18" y="22.5" text-anchor="middle" font-family="Cinzel, Alegreya SC, Georgia, serif" font-weight="900" font-size="13" fill="#e6f0ff" stroke="#08101f" stroke-width="0.6">XP</text>
+      </svg>`;
+
+    const svgBolt = `
+      <svg class="bbr-ico-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <linearGradient id="enGrad" x1="0" y1="0" x2="0.6" y2="1">
+            <stop offset="0%" stop-color="#fff8b0"/>
+            <stop offset="48%" stop-color="#f5c928"/>
+            <stop offset="100%" stop-color="#a66f04"/>
+          </linearGradient>
+        </defs>
+        <path d="M21 2 L7 20 H16 L13 34 L29 14 H19 Z" fill="url(#enGrad)" stroke="#1b1204" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M19.5 6.5 L11 18 H17.2 L16.2 26.5" fill="none" stroke="rgba(255,255,230,0.7)" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>`;
+
+    const svgFlame = `
+      <svg class="bbr-ico-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <defs>
+          <radialGradient id="flOuter" cx="50%" cy="68%" r="55%">
+            <stop offset="0%" stop-color="#fff07a"/>
+            <stop offset="45%" stop-color="#ff6b14"/>
+            <stop offset="85%" stop-color="#b81d0a"/>
+            <stop offset="100%" stop-color="#4a0602"/>
+          </radialGradient>
+        </defs>
+        <path d="M19 3 C20 10 27 12 29 20 C31 28 24 33 18 33 C11 33 6 27 8 20 C9 15 12 13 12 10 C15 12 15 15 15 16 C16 11 15 6 19 3 Z" fill="url(#flOuter)" stroke="#1a0603" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M18 15 C21 19 23 22 22.5 26 C22 29.5 19.8 31 18 31 C15.8 31 13.5 29 13.5 25.5 C13.5 22 16 19.5 18 15 Z" fill="#ffe066" opacity="0.9"/>
+        <ellipse cx="18" cy="27.5" rx="2.6" ry="3.2" fill="#fffbe0"/>
+      </svg>`;
+
+    // Engraved dark silhouette watermarks inside the 4 crimson buttons
+    const wmResume = `<svg class="bbr-btn-wm" viewBox="0 0 60 44" aria-hidden="true"><path d="M14 40 L26 8 L38 40 M20 28 H32" fill="none" stroke="#1d0201" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="8" r="4" fill="#1d0201"/></svg>`;
+    const wmCoffin = `<svg class="bbr-btn-wm" viewBox="0 0 60 48" aria-hidden="true"><polygon points="18,4 32,4 40,16 32,44 18,44 10,16" fill="#220201" stroke="#3c0805" stroke-width="2"/><polygon points="20,8 30,8 36,17 30,40 20,40 14,17" fill="none" stroke="#120100" stroke-width="1.8"/><path d="M25 13 V33 M19 20 H31" stroke="#3c0805" stroke-width="2.2"/></svg>`;
+    const wmCircle = `<svg class="bbr-btn-wm" viewBox="0 0 60 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="#220201" stroke-width="3.2"/><polygon points="24,9 37,32 11,32" fill="none" stroke="#220201" stroke-width="2.2"/><circle cx="24" cy="24" r="5" fill="#220201"/></svg>`;
+    const wmMore = `<svg class="bbr-btn-wm" viewBox="0 0 60 44" aria-hidden="true"><rect x="10" y="7" width="8" height="8" rx="1" fill="#220201"/><rect x="22" y="7" width="8" height="8" rx="1" fill="#220201"/><rect x="34" y="7" width="8" height="8" rx="1" fill="#220201"/><rect x="10" y="19" width="8" height="8" rx="1" fill="#220201"/><rect x="22" y="19" width="8" height="8" rx="1" fill="#220201"/><rect x="34" y="19" width="8" height="8" rx="1" fill="#220201"/><rect x="10" y="31" width="8" height="8" rx="1" fill="#220201"/><rect x="22" y="31" width="8" height="8" rx="1" fill="#220201"/><rect x="34" y="31" width="8" height="8" rx="1" fill="#220201"/></svg>`;
+
     rootEl.innerHTML = `
       <div class="cabinet-backdrop">
         <div class="cabinet-bg-fill" style="background-image:url('${sceneBg}')"></div>
         <div class="game-cabinet bbr-home-cabinet">
           <header class="sheet-header bb-banner bbr-home-hdr">
             <span style="width:38px"></span>
-            <h2 class="sheet-title">HOME</h2>
+            <h2 class="sheet-title bbr-home-title">HOME</h2>
             <button class="bb-sq-btn" id="btn-home-sfx" title="Toggle Sound">${sfx.muted ? icon('soundOff', 'svg-ico-sm') : icon('soundOn', 'svg-ico-sm')}</button>
           </header>
 
@@ -1136,44 +1192,74 @@ function render() {
                 <div class="bbr-oval-pad">
                   <img src="${wlTpl.img}" alt="${wlTpl.name}" class="bbr-home-fig" />
                 </div>
-                <span class="bbr-home-orb">WL</span>
+                <span class="bbr-home-orb" style="--orb-c:${rarMeta.color}">WL</span>
                 <div class="bbr-home-stars">★★★★</div>
               </div>
 
               <div class="bbr-home-right">
                 <div class="bbr-profile-box">
                   <div class="bbr-prof-kicker">Profile</div>
-                  <div class="bbr-prof-name">${wlTpl.shortName}</div>
+                  <div class="bbr-prof-plate">${wlTpl.shortName}</div>
                   <div class="bbr-prof-lv">Level: <strong>${wl.level}</strong></div>
-                  <div class="bbr-prof-row">
-                    <span class="bbr-prof-ico">${icon('xp', 'svg-ico-sm')}</span>
-                    <div class="bbr-prof-bar"><i class="is-xp" style="width:${xpPct}%"></i><span>${wl.xp}/${xpNeed}</span></div>
+
+                  <div class="bbr-prof-stat">
+                    ${svgXpMedal}
+                    <div class="bbr-prof-meter">
+                      <span class="bbr-prof-val">${wl.xp.toLocaleString()}/${xpNeed.toLocaleString()}</span>
+                      <div class="bbr-prof-bar"><i class="is-xp" style="width:${xpPct}%"></i></div>
+                    </div>
                   </div>
-                  <div class="bbr-prof-row">
-                    <span class="bbr-prof-ico">${icon('bolt', 'svg-ico-sm')}</span>
-                    <div class="bbr-prof-bar"><i class="is-en" style="width:${enPct}%"></i><span>${state.energy}/${state.maxEnergy}</span></div>
+
+                  <div class="bbr-prof-stat">
+                    ${svgBolt}
+                    <div class="bbr-prof-meter">
+                      <span class="bbr-prof-val">${state.energy}/${state.maxEnergy}</span>
+                      <div class="bbr-prof-bar"><i class="is-en" style="width:${enPct}%"></i></div>
+                      <span class="bbr-prof-sub">${state.energy >= state.maxEnergy ? 'Full recover [00:00]' : 'Recovering…'}</span>
+                    </div>
                   </div>
-                  <div class="bbr-prof-row">
-                    <span class="bbr-prof-ico">${icon('flame', 'svg-ico-sm')}</span>
-                    <div class="bbr-prof-bar"><i class="is-mo" style="width:${Math.min(100, morale * 33.4)}%"></i><span>${morale}/3</span></div>
+
+                  <div class="bbr-prof-stat">
+                    ${svgFlame}
+                    <div class="bbr-prof-meter">
+                      <div class="bbr-morale-pips">
+                        ${[0, 1, 2].map((i) => `<i class="${i < morale ? 'lit' : ''}"></i>`).join('')}
+                      </div>
+                      <span class="bbr-prof-sub">${morale >= 3 ? 'Full recover [00:00]' : `${morale}/3 morale`}</span>
+                    </div>
                   </div>
                 </div>
 
                 <div class="bbr-home-stack">
-                  <button class="bbr-home-btn is-primary" data-home-action="resume">Resume</button>
+                  <button class="bbr-home-btn" data-home-action="resume">
+                    ${wmResume}<span>Resume</span>
+                  </button>
                   <button class="bbr-home-btn" data-home-action="pacts">
-                    Forge Pact${pactCount > 0 ? `<b class="bbr-home-badge">${pactCount}</b>` : ''}
+                    ${wmCoffin}<span>Forge Pact</span>${pactCount > 0 ? `<b class="bbr-home-badge">${pactCount}</b>` : ''}
                   </button>
                   <button class="bbr-home-btn" data-home-action="rituals">
-                    Blood Brothers${evoCount > 0 ? `<b class="bbr-home-badge">${evoCount}</b>` : ''}
+                    ${wmCircle}<span>Blood Brothers</span>${evoCount > 0 ? `<b class="bbr-home-badge">${evoCount}</b>` : ''}
                   </button>
-                  <button class="bbr-home-btn" data-home-action="more">More</button>
+                  <button class="bbr-home-btn" data-home-action="more">
+                    ${wmMore}<span>More</span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="bbr-home-footer">
+            <button class="bbr-evo-peek" data-home-action="rituals" title="Evolution">
+              <span class="bbr-evo-peek-lbl">Evolution</span>
+              <svg viewBox="0 0 88 38" class="bbr-evo-peek-svg" aria-hidden="true">
+                <line x1="20" y1="24" x2="62" y2="14" stroke="#e8dcc8" stroke-width="1.5" opacity="0.8"/>
+                <ellipse cx="22" cy="25" rx="14" ry="5" fill="#1b0504" stroke="#d8c8b0" stroke-width="1.4"/>
+                <ellipse cx="62" cy="14" rx="12" ry="4" fill="#1b0504" stroke="#d8c8b0" stroke-width="1.4"/>
+                <ellipse cx="22" cy="19" rx="5" ry="9" fill="#0d0403" opacity="0.9"/>
+                <ellipse cx="62" cy="9" rx="4" ry="7" fill="#0d0403" opacity="0.9"/>
+              </svg>
+              ${evoCount > 0 ? `<b class="bbr-home-badge bbr-evo-badge">${evoCount}</b>` : ''}
+            </button>
             <button class="bbr-home-tab" data-home-action="info">${icon('scroll', 'svg-ico-sm')} Info</button>
             <button class="bbr-home-tab" data-home-action="wagon">${icon('shield', 'svg-ico-sm')} Band</button>
             <button class="bbr-home-tab" data-home-action="resume">${icon('map', 'svg-ico-sm')} Board</button>
