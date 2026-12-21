@@ -638,92 +638,207 @@ function renderPactsTab() {
   const silverAvail = Math.floor(state.gold / 700);
   const goldAvail = state.pactMarks || 0;
   const bloodAvail = Math.floor((state.bloodCoins || 0) / 15);
-  const row = ({ cls, crest, title, sub, avail, odds, art, btns }) => `
-    <div class="pact-banner ${cls}">
-      <div class="pact-banner-art">${art.map((n, i) => `<img src="${F(n)}" class="pa-${i}" alt="" loading="lazy" />`).join('')}</div>
-      <div class="pact-banner-crest">${crest}</div>
-      <div class="pact-banner-main">
-        <div class="pact-banner-title">${title}</div>
-        <div class="pact-banner-sub">${sub}</div>
-        <div class="pact-banner-odds">${odds.map(([k, v, c]) => `<span class="pact-odd ${c || ''}"><b>${k}</b>${v}</span>`).join('')}</div>
-      </div>
-      <div class="pact-banner-side">
-        <div class="pact-banner-avail"><span>Available</span><b>${avail}</b></div>
-        <div class="pact-banner-btns">${btns}</div>
-      </div>
-    </div>`;
-  return `
-    <div class="pact-shrine">
-      ${
-        freeDraws > 0
-          ? row({
-              cls: 'pb-limited',
-              crest: `<img src="./art/ui/chest.webp" alt="" />`,
-              title: 'Tomb of Heroes',
-              sub: 'Warlord\'s Blood Gift · Guaranteed Epic',
-              avail: freeDraws,
-              odds: [['EP', ' 58%'], ['L', ' 32%', 'is-l'], ['M', ' 10%', 'is-m']],
-              art: ['princeps_angel_of_doom_ii', 'achilles_fallen_hero_ii', 'tiamat_mother_of_dragons_ii'],
-              btns: `<button class="bb-pill bb-pill--gold" data-draw-free-pact="1">FREE DRAW</button>`,
-            }).replace('<div class="pact-banner ', '<div data-limited="LIMITED" class="pact-banner ')
-          : ''
-      }
-      ${row({
-        cls: 'pb-blood',
-        crest: `<span class="pact-crest-sigil">${icon('blood')}</span>`,
-        title: 'Blood Pact',
-        sub: 'Crimson Covenant · 15 Blood Coins',
-        avail: bloodAvail,
-        odds: [['EP', ' 58%'], ['L', ' 32%', 'is-l'], ['M', ' 10%', 'is-m']],
-        art: ['ares_god_of_ruin_ii', 'moloch_soul_reaper_ii', 'nergal_abyssal_overseer_ii'],
-        btns: `<button class="bb-pill" data-draw-pact="blood:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="blood:3">3×</button>`,
-      })}
-      ${row({
-        cls: 'pb-gold',
-        crest: `<span class="pact-crest-sigil">${icon('crown')}</span>`,
-        title: 'Gold Pact',
-        sub: 'Pact of Dawn · 1 Pact Mark',
-        avail: goldAvail,
-        odds: [['UC', ' 26%'], ['R', ' 44%'], ['EP', ' 24%'], ['L', ' 6%', 'is-l']],
-        art: ['fafnir_fireclad_dragon_ii', 'danniel_golden_paladin_ii', 'sekhmet_aflame_ii'],
-        btns: `<button class="bb-pill" data-draw-pact="gold:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="gold:5">5×</button>`,
-      })}
-      ${row({
-        cls: 'pb-silver',
-        crest: `<span class="pact-crest-sigil">${icon('shield')}</span>`,
-        title: 'Silver Pact',
-        sub: 'Pact of Iron · 700 Gold',
-        avail: silverAvail,
-        odds: [['C', ' 54%'], ['UC', ' 31%'], ['R', ' 13%'], ['EP', ' 2%']],
-        art: ['infested_minotaur_ii', 'gargoyle_gatekeeper_ii', 'rustom_zombie_ape_ii'],
-        btns: `<button class="bb-pill" data-draw-pact="silver:1">1×</button><button class="bb-pill bb-pill--gold" data-draw-pact="silver:5">5×</button>`,
-      })}
 
-      <div class="pact-merchant">
-        <img src="${F('goblin_king_ii')}" class="pact-merchant-npc" alt="Gruk the Coffin-Monger" />
-        <div class="pact-merchant-bubble">
-          <b>Gruk the Coffin-Monger</b>
+  const PACT_DEFS = {
+    free: {
+      id: 'free',
+      cls: 'bbr-pb-blessed',
+      title: 'Blessed Pact',
+      tagline: 'Guaranteed Epic or higher!',
+      availLabel: freeDraws > 0 ? `Only ${freeDraws} Chance${freeDraws > 1 ? 's' : ''}!` : 'Claimed',
+      costTag: 'FREE',
+      badge: 'FREE',
+      coinIco: 'crown',
+      heroId: 'princeps_angel_of_doom_ii',
+      featured: ['princeps_angel_of_doom_ii', 'achilles_fallen_hero_ii', 'tiamat_mother_of_dragons_ii'],
+      odds: [['EP', 58, '#a855f7'], ['L', 32, '#e5b94c'], ['M', 10, '#e04248']],
+      singleBtn: `<button class="gbtn gbtn-gold bbr-pd-cta" data-draw-free-pact="1" ${freeDraws < 1 ? 'disabled' : ''}>Open Free Pact</button>`,
+      multiBtn: '',
+      purse: `Free Gifts: <strong>${freeDraws}</strong>`,
+    },
+    blood: {
+      id: 'blood',
+      cls: 'bbr-pb-scarlet',
+      title: 'Scarlet Pact',
+      tagline: 'High-tier covenant · 10% Mythic!',
+      availLabel: `Available: ${bloodAvail}`,
+      costTag: '15 BC',
+      coinIco: 'blood',
+      heroId: 'ares_god_of_ruin_ii',
+      featured: ['ares_god_of_ruin_ii', 'moloch_soul_reaper_ii', 'nergal_abyssal_overseer_ii'],
+      odds: [['EP', 58, '#a855f7'], ['L', 32, '#e5b94c'], ['M', 10, '#e04248']],
+      singleBtn: `<button class="gbtn gbtn-crimson bbr-pd-cta" data-draw-pact="blood:1" ${bloodAvail < 1 ? 'disabled' : ''}>1× · 15 BC</button>`,
+      multiBtn: `<button class="gbtn gbtn-gold bbr-pd-cta" data-draw-pact="blood:3" ${bloodAvail < 3 ? 'disabled' : ''}>3× · 45 BC</button>`,
+      purse: `Blood Coins: <strong>${state.bloodCoins}</strong>`,
+    },
+    gold: {
+      id: 'gold',
+      cls: 'bbr-pb-gold',
+      title: 'Gold Pact',
+      tagline: 'Pact of Dawn · Guaranteed Uncommon+',
+      availLabel: `Available: ${goldAvail}`,
+      costTag: '1 MK',
+      coinIco: 'crown',
+      heroId: 'fafnir_fireclad_dragon_ii',
+      featured: ['fafnir_fireclad_dragon_ii', 'danniel_golden_paladin_ii', 'sekhmet_aflame_ii'],
+      odds: [['UC', 26, '#4ade80'], ['R', 44, '#60a5fa'], ['EP', 24, '#a855f7'], ['L', 6, '#e5b94c']],
+      singleBtn: `<button class="gbtn gbtn-crimson bbr-pd-cta" data-draw-pact="gold:1" ${goldAvail < 1 ? 'disabled' : ''}>1× · 1 MK</button>`,
+      multiBtn: `<button class="gbtn gbtn-gold bbr-pd-cta" data-draw-pact="gold:5" ${goldAvail < 5 ? 'disabled' : ''}>5× · 5 MK</button>`,
+      purse: `Pact Marks: <strong>${state.pactMarks}</strong>`,
+    },
+    silver: {
+      id: 'silver',
+      cls: 'bbr-pb-silver',
+      title: 'Silver Pact',
+      tagline: 'Pact of Iron · Gold Summon',
+      availLabel: `Available: ${silverAvail}`,
+      costTag: '700 G',
+      coinIco: 'shield',
+      heroId: 'infested_minotaur_ii',
+      featured: ['infested_minotaur_ii', 'gargoyle_gatekeeper_ii', 'rustom_zombie_ape_ii'],
+      odds: [['C', 54, '#9ca3af'], ['UC', 31, '#4ade80'], ['R', 13, '#60a5fa'], ['EP', 2, '#a855f7']],
+      singleBtn: `<button class="gbtn gbtn-crimson bbr-pd-cta" data-draw-pact="silver:1" ${silverAvail < 1 ? 'disabled' : ''}>1× · 700 G</button>`,
+      multiBtn: `<button class="gbtn gbtn-gold bbr-pd-cta" data-draw-pact="silver:5" ${silverAvail < 5 ? 'disabled' : ''}>5× · 3,500 G</button>`,
+      purse: `Gold: <strong>${state.gold.toLocaleString()} G</strong>`,
+    },
+  };
+
+  // === PACT DETAIL SHOWCASE (before opening coffin, modeled on august_tier_pact.png) ===
+  const activeDef = uiState.selectedPactId ? PACT_DEFS[uiState.selectedPactId] : null;
+  if (activeDef) {
+    const heroTpl = TEMPLATE_BY_ID[activeDef.heroId] || TEMPLATE_BY_ID.fafnir_fireclad_dragon_ii;
+    const heroRar = RARITY_META[heroTpl.rarity] || RARITY_META.epic;
+    const heroStats = heroTpl.baseStats || { hp: 0, atk: 0, def: 0, wis: 0, agi: 0 };
+    const skId = (heroTpl.defaultSkills || [])[0];
+    const sk = skId ? SKILLS[skId] : null;
+    const stars = '★'.repeat(Math.min(4, heroTpl.maxStars || 2));
+
+    return `
+      <div class="bbr-screen bbr-pact-detail">
+        <div class="bbr-stage bbr-pd-stage">
+          <div class="bbr-pd-banner-strip ${activeDef.cls}">
+            <span class="bbr-pd-title">${activeDef.title}</span>
+            <span class="bbr-pd-sub">${activeDef.tagline}</span>
+          </div>
+
+          <div class="bbr-pd-hero">
+            <img src="${heroTpl.img}" alt="${heroTpl.name}" class="bbr-pd-hero-fig" />
+            <div class="bbr-pd-orb" style="--ft-c:${heroRar.color}">${heroRar.short}</div>
+            <div class="bbr-pd-stars">${stars}</div>
+            <div class="bbr-pd-stats">
+              <div class="bbr-pd-hero-name">${heroTpl.name}</div>
+              ${sk ? `<div class="bbr-pd-skill"><b>${sk.name}</b><span>${sk.desc}</span></div>` : ''}
+              <div class="bbr-pd-statgrid">
+                <div><span>HP</span><b>${heroStats.hp.toLocaleString()}~</b></div>
+                <div><span>ATK</span><b>${heroStats.atk.toLocaleString()}~</b></div>
+                <div><span>DEF</span><b>${heroStats.def.toLocaleString()}~</b></div>
+                <div><span>WIS</span><b>${heroStats.wis.toLocaleString()}~</b></div>
+                <div><span>AGI</span><b>${heroStats.agi.toLocaleString()}~</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bbr-pd-pool-lbl">Featured Familiars</div>
+          <div class="bbr-pd-pool">
+            ${activeDef.featured
+              .map((id) => {
+                const t = TEMPLATE_BY_ID[id];
+                if (!t) return '';
+                const rm = RARITY_META[t.rarity] || RARITY_META.rare;
+                return `
+                  <div class="bbr-pd-face" style="--ft-c:${rm.color}">
+                    <img src="${t.img}" alt="${t.name}" />
+                    <span class="bbr-face-orb">${rm.short}</span>
+                    <span class="bbr-pd-facename">${t.shortName || t.name}</span>
+                  </div>`;
+              })
+              .join('')}
+          </div>
+
+          <div class="bbr-pd-rates">
+            <div class="bbr-pd-rate-bar">
+              ${activeDef.odds.map(([, pct, col]) => `<i style="width:${pct}%;background:${col}"></i>`).join('')}
+            </div>
+            <div class="bbr-pd-rate-legend">
+              ${activeDef.odds.map(([lbl, pct, col]) => `<span><em style="background:${col}"></em>${lbl} <b>${pct}%</b></span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="bbr-tray bbr-pd-footer">
+          <div class="bbr-pd-purse-row">
+            <span>${activeDef.purse}</span>
+            <button class="gbtn gbtn-iron gbtn-sm" id="btn-pact-back">← All Pacts</button>
+          </div>
+          <div class="bbr-pd-btns">
+            ${activeDef.singleBtn}
+            ${activeDef.multiBtn}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // === CLEAN CEMETERY BANNER LIST (modeled on hdcemetary.png) ===
+  const list = [
+    ...(freeDraws > 0 ? [PACT_DEFS.free] : []),
+    PACT_DEFS.blood,
+    PACT_DEFS.gold,
+    PACT_DEFS.silver,
+  ];
+
+  return `
+    <div class="bbr-screen bbr-cemetery" style="background-image:url('./art/bg/cave02.webp')">
+      <div class="bbr-cem-list">
+        ${list
+          .map(
+            (p) => `
+            <button class="bbr-pb ${p.cls}" data-open-pact="${p.id}">
+              <div class="bbr-pb-art">
+                ${p.featured
+                  .slice(0, 2)
+                  .map((id, i) => `<img src="${F(id)}" class="bbr-pb-fig-${i}" alt="" loading="lazy" />`)
+                  .join('')}
+              </div>
+              <div class="bbr-pb-coin">${icon(p.coinIco)}</div>
+              <div class="bbr-pb-title">${p.title}</div>
+              ${p.badge ? `<span class="bbr-pb-ribbon">${p.badge}</span>` : ''}
+              <div class="bbr-pb-bar">
+                <span class="bbr-pb-avail">${p.availLabel}</span>
+                <span class="bbr-pb-cost">${p.costTag}</span>
+              </div>
+            </button>`
+          )
+          .join('')}
+      </div>
+
+      <div class="bbr-cem-npc">
+        <img src="${F('goblin_king_ii')}" class="bbr-cem-gruk" alt="Gruk the Coffin-Monger" />
+        <div class="bbr-cem-bubble">
           ${
             state.pactMarks > 0 || freeDraws > 0
-              ? 'Lookin\' for a coffin? I happen to have one that fits you <i>just right</i>.'
+              ? 'Tap a pact to inspect its familiars. Got a coffin waiting with your name on it!'
               : 'No marks, no coffins. Clear stages and raids, then come back to Gruk.'
           }
-        </div>
-        <div class="pact-purse">
-          <div><img src="./art/ui/icon_gold.webp" alt="" /><span>Gold</span><b>${state.gold.toLocaleString()}</b></div>
-          <div>${icon('crown', 'svg-ico-sm')}<span>Pact Marks</span><b>${state.pactMarks}</b></div>
-          <div>${icon('blood', 'svg-ico-sm')}<span>Blood Coins</span><b>${state.bloodCoins}</b></div>
         </div>
       </div>
 
       ${
         uiState.pactReveal
-          ? `<div class="pact-recent">
+          ? `<div class="bbr-tray bbr-cem-recent">
                <div class="pact-recent-head">
-                 <span class="ds-plate">Recently Summoned · ${uiState.pactReveal.length}</span>
-                 <button class="bb-pill bb-pill--dark" id="btn-clear-reveal">DISMISS</button>
+                 <span class="bbr-pd-pool-lbl" style="margin:0;color:#ffe7a1">Recently Bound (${uiState.pactReveal.length})</span>
+                 <button class="gbtn gbtn-iron gbtn-sm" id="btn-clear-reveal">Dismiss</button>
                </div>
-               <div class="vault-grid">${uiState.pactReveal.map((inst) => renderFamiliarTile(inst)).join('')}</div>
+               <div class="bbr-face-grid">
+                 ${uiState.pactReveal
+                   .map((inst) => {
+                     const tpl = TEMPLATE_BY_ID[inst.templateId];
+                     const rm = RARITY_META[getEffectiveRarity(tpl, inst.stars)] || RARITY_META.common;
+                     return `<div class="bbr-face-card" data-fam-uid="${inst.uid}" style="--ft-c:${rm.color}"><img src="${tpl.img}" class="bbr-face-img" alt="" /><span class="bbr-face-orb">${rm.short}</span><span class="bbr-face-lv">LV${inst.level}</span></div>`;
+                   })
+                   .join('')}
+               </div>
              </div>`
           : ''
       }
@@ -2120,7 +2235,21 @@ function bindEvents() {
     });
   });
 
-  // Pacts & Animated Summoning Ceremony
+  // Pacts: Cemetery banners -> Pact Detail -> Animated Coffin Reveal
+  rootEl.querySelectorAll('[data-open-pact]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.selectedPactId = btn.dataset.openPact;
+      sfx.step();
+      render();
+      const sb = rootEl.querySelector('#sheet-body');
+      if (sb) sb.scrollTop = 0;
+    });
+  });
+  rootEl.querySelector('#btn-pact-back')?.addEventListener('click', () => {
+    uiState.selectedPactId = null;
+    sfx.step();
+    render();
+  });
   rootEl.querySelectorAll('[data-draw-free-pact]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const cnt = Number(btn.dataset.drawFreePact || 1);
@@ -2128,6 +2257,7 @@ function bindEvents() {
       if (!res.ok) return showToast(res.error);
       uiState.pactReveal = res.drawn;
       playPactCeremony(res.drawn, () => {
+        if ((state.freePactDraws || 0) <= 0) uiState.selectedPactId = null;
         const best = res.drawn.reduce((a, b) =>
           RARITY_ORDER.indexOf(TEMPLATE_BY_ID[b.templateId].rarity) > RARITY_ORDER.indexOf(TEMPLATE_BY_ID[a.templateId].rarity) ? b : a
         );
